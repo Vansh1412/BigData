@@ -1,0 +1,25 @@
+# a) Check HBase version
+version
+
+# b) Cluster health information
+status
+
+# c) Create table student with column family address
+create 'student', 'address'
+
+# d) Change address column family versions to 4
+alter 'student', {NAME => 'address', VERSIONS => 4}
+
+# e) Add column family name
+alter 'student', NAME => 'name'
+
+# f-h) Add name qualifiers for row 4
+put 'student', '4', 'name:first_name', 'Rahul'
+put 'student', '4', 'name:middle_name', 'Kumar'
+put 'student', '4', 'name:last_name', 'Sharma'
+
+# i) Retrieve row 4
+get 'student', '4'
+
+# j) Display the complete table
+scan 'student'

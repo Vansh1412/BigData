@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{xcolor,fancyhdr,enumitem,titlesec}
+\definecolor{sage}{HTML}{4F6852}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{INT312 — Big Data Fundamentals (2026–27)}
+\rhead{Unit VI Viva Bank}
+\cfoot{Page \thepage}
+\begin{document}
+\section*{\color{sage}INT312 — Unit VI: Introduction to Apache Cassandra}
+\textbf{Total Unique Questions:} 50\\[6pt]
+\subsection*{Basic Conceptual}
+\noindent\textbf{Q1. What is Apache Cassandra?}\\ \textbf{Answer:} Apache Cassandra is a decentralized, peer-to-peer, wide-column NoSQL database engineered for massive write throughput, linear scalability, and zero single points of failure.\\[5pt]
+\noindent\textbf{Q2. What is peer-to-peer (masterless) architecture?}\\ \textbf{Answer:} Every node in the Cassandra ring is equal with no single master; any node can receive client queries and act as a Coordinator.\\[5pt]
+\noindent\textbf{Q3. What is a Keyspace in Cassandra?}\\ \textbf{Answer:} The top-level logical container (similar to a SQL database) defining the replication strategy and replication factor for its tables.\\[5pt]
+\noindent\textbf{Q4. What is the Gossip Protocol?}\\ \textbf{Answer:} A lightweight peer-to-peer communication mechanism where each node exchanges cluster state (health, load, schema) with up to 3 peers every second.\\[5pt]
+\noindent\textbf{Q5. What is Replication Factor (RF)?}\\ \textbf{Answer:} The total number of replica nodes across the cluster that store copies of each piece of data.\\[5pt]
+\noindent\textbf{Q6. What is a Coordinator node?}\\ \textbf{Answer:} Whichever node the client connects to for a given request; it routes reads/writes to the owning replicas and reconciles results.\\[5pt]
+\noindent\textbf{Q7. What is a Partition Key?}\\ \textbf{Answer:} The first part of a Cassandra `PRIMARY KEY`, hashed by the partitioner to decide which node(s) in the ring store the row.\\[5pt]
+\noindent\textbf{Q8. What is a Clustering Column?}\\ \textbf{Answer:} Any subsequent column in the `PRIMARY KEY` after the partition key; determines physical sort order of rows inside a partition.\\[5pt]
+\noindent\textbf{Q9. What is the Commit Log?}\\ \textbf{Answer:} An append-only disk file where every incoming write is recorded first for crash durability before returning ACK.\\[5pt]
+\noindent\textbf{Q10. What is a Memtable?}\\ \textbf{Answer:} An in-memory sorted write structure holding recent mutations before they flush sequentially to disk as an immutable SSTable.\\[5pt]
+\noindent\textbf{Q11. What is an SSTable?}\\ \textbf{Answer:} Sorted String Table—an immutable, sorted data file on disk created when a Memtable flushes.\\[5pt]
+\noindent\textbf{Q12. What is CQL?}\\ \textbf{Answer:} Cassandra Query Language—a SQL-like interface for creating keyspaces/tables and querying Cassandra data via `cqlsh` or drivers.\\[5pt]
+\noindent\textbf{Q13. What is a Tombstone?}\\ \textbf{Answer:} A special deletion marker written during `DELETE` (or null update) because immutable SSTables cannot be edited in place.\\[5pt]
+\noindent\textbf{Q14. What is Compaction?}\\ \textbf{Answer:} The background process of merging multiple SSTables, dropping overwritten cell versions, and removing expired tombstones to save disk space and speed up reads.\\[5pt]
+\noindent\textbf{Q15. What are Virtual Nodes (VNodes)?}\\ \textbf{Answer:} Multiple smaller token ranges assigned to each physical node (default 16 in Cassandra 4.x) for balanced data distribution and faster node recovery.\\[5pt]
+\subsection*{Intermediate}
+\noindent\textbf{Q16. Compare `SimpleStrategy` vs. `NetworkTopologyStrategy`.}\\ \textbf{Answer:} `SimpleStrategy` places replicas clockwise for single-DC labs. `NetworkTopologyStrategy` is the production standard supporting per-DC replication factors and rack awareness.\\[5pt]
+\noindent\textbf{Q17. Explain CAP theorem positioning of Cassandra vs. HBase.}\\ \textbf{Answer:} Cassandra defaults to AP (Availability + Partition Tolerance with tunable consistency). HBase is CP (strong row consistency via single owning RegionServer).\\[5pt]
+\noindent\textbf{Q18. Why should Cassandra schemas be designed around query patterns?}\\ \textbf{Answer:} Cassandra has no joins and forbids efficient arbitrary scans; each table is denormalized so frequent queries hit a single partition key directly.\\[5pt]
+\noindent\textbf{Q19. What is the difference between `LOCAL\_QUORUM` and `EACH\_QUORUM`?}\\ \textbf{Answer:} `LOCAL\_QUORUM` requires quorum only within the coordinator’s local DC (fast). `EACH\_QUORUM` requires quorum inside EVERY data center (higher write latency).\\[5pt]
+\noindent\textbf{Q20. How do Bloom filters help Cassandra’s read path?}\\ \textbf{Answer:} They test in RAM whether a partition key might live in an SSTable, skipping SSTables guaranteed not to contain that key.\\[5pt]
+\noindent\textbf{Q21. What is Read Repair?}\\ \textbf{Answer:} When replicas return mismatching digest hashes during a read, the Coordinator fetches full rows, serves the newest timestamp, and asynchronously heals stale replicas.\\[5pt]
+\noindent\textbf{Q22. Why is `ALLOW FILTERING` risky in production?}\\ \textbf{Answer:} It forces Cassandra to scan partitions across the entire cluster, causing high latency, CPU spikes, and unpredictable timeouts as data grows.\\[5pt]
+\noindent\textbf{Q23. When should you create a secondary index in Cassandra?}\\ \textbf{Answer:} Only on low-to-medium cardinality columns combined with a partition key; high-cardinality or rapidly updated columns perform poorly.\\[5pt]
+\noindent\textbf{Q24. Compare `SizeTieredCompactionStrategy` (STCS) vs. `LeveledCompactionStrategy` (LCS).}\\ \textbf{Answer:} STCS merges similarly sized SSTables (best for write-heavy, needs \textasciitilde{}50\% spare disk). LCS uses fixed non-overlapping levels (best for read-heavy, \textasciitilde{}10\% spare disk overhead).\\[5pt]
+\noindent\textbf{Q25. When is `TimeWindowCompactionStrategy` (TWCS) ideal?}\\ \textbf{Answer:} Time-series IoT logs and TTL-expiring records written chronologically—old time-window SSTables can be dropped cleanly.\\[5pt]
+\noindent\textbf{Q26. Why is `INSERT` equal to `UPDATE` in Cassandra?}\\ \textbf{Answer:} Both are blind append-only upserts that write cells tagged with the latest timestamp without reading existing disk data first.\\[5pt]
+\noindent\textbf{Q27. What is a Wide Row (Partition)?}\\ \textbf{Answer:} One partition key holding hundreds or thousands of clustering rows sorted together on disk (e.g., all borrowing history rows for one `student\_id`).\\[5pt]
+\noindent\textbf{Q28. What is `gc\_grace\_seconds`?}\\ \textbf{Answer:} The waiting period (default 10 days) before a tombstone can be permanently removed during compaction, giving offline replicas time to receive the delete.\\[5pt]
+\noindent\textbf{Q29. Does Cassandra support `JOIN` or foreign keys?}\\ \textbf{Answer:} No—distributed joins across nodes break predictable low-latency guarantees. Use denormalization instead.\\[5pt]
+\noindent\textbf{Q30. What does `UN` mean in `nodetool status` output?}\\ \textbf{Answer:} `U` = Up (running) and `N` = Normal (healthy ring participant).\\[5pt]
+\subsection*{Command / Code / Formula}
+\noindent\textbf{Q31. State the Cassandra strong consistency quorum formula.}\\ \textbf{Answer:} `R + W > RF` where `QUORUM = floor(RF / 2) + 1`.\\[5pt]
+\noindent\textbf{Q32. If RF = 3, W = QUORUM, R = QUORUM, is strong consistency guaranteed?}\\ \textbf{Answer:} Yes! `QUORUM = 2`, so `R + W = 4 > 3` (guarantees overlap while tolerating 1 node failure).\\[5pt]
+\noindent\textbf{Q33. If RF = 3, W = ONE, R = ONE, what consistency model applies?}\\ \textbf{Answer:} Eventual consistency (`1 + 1 = 2`, not `> 3`).\\[5pt]
+\noindent\textbf{Q34. Write the CQL statement to create keyspace `student\_performance` with RF = 2.}\\ \textbf{Answer:} `CREATE KEYSPACE student\_performance WITH replication = \{'class': 'SimpleStrategy', 'replication\_factor': 2\};`\\[5pt]
+\noindent\textbf{Q35. How do you sort `borrow\_date` newest-first inside a Cassandra table?}\\ \textbf{Answer:} `WITH CLUSTERING ORDER BY (borrow\_date DESC);`\\[5pt]
+\noindent\textbf{Q36. Which command checks ring node health from the OS terminal?}\\ \textbf{Answer:} `nodetool status`\\[5pt]
+\noindent\textbf{Q37. Which CQL command switches consistency level inside `cqlsh`?}\\ \textbf{Answer:} `CONSISTENCY QUORUM;` (or `ONE`, `ALL`, `LOCAL\_QUORUM`).\\[5pt]
+\noindent\textbf{Q38. Write the composite primary key keeping all books for `student\_id` sorted by `borrow\_date`.}\\ \textbf{Answer:} `PRIMARY KEY ((student\_id), borrow\_date, book\_id)`\\[5pt]
+\noindent\textbf{Q39. How do you inspect a table schema inside `cqlsh`?}\\ \textbf{Answer:} `DESCRIBE TABLE table\_name;`\\[5pt]
+\noindent\textbf{Q40. How do you retrieve the 3 newest books borrowed by `S101`?}\\ \textbf{Answer:} `SELECT * FROM borrowing\_by\_student WHERE student\_id = 'S101' LIMIT 3;`\\[5pt]
+\subsection*{Scenario-Based}
+\noindent\textbf{Q41. In Set B Q8, a student borrows two books on the exact same date (`2026-12-18`). What happens if `book\_id` is omitted from the primary key?}\\ \textbf{Answer:} The second INSERT silently overwrites the first! Adding `book\_id` as a clustering tie-breaker preserves both rows.\\[5pt]
+\noindent\textbf{Q42. In Set B Q6, you need the average score of course `INT312`. Why should `course\_id` be the partition key?}\\ \textbf{Answer:} So all scores for `INT312` sit inside one partition, enabling single-partition queries instead of expensive cross-node scans.\\[5pt]
+\noindent\textbf{Q43. You set `RF = 2` and `CONSISTENCY QUORUM` on a single-node student laptop. Why do writes fail?}\\ \textbf{Answer:} For `RF = 2`, `QUORUM = floor(2/2) + 1 = 2` nodes. A 1-node cluster cannot provide 2 acknowledgements—use `CONSISTENCY ONE` in lab.\\[5pt]
+\noindent\textbf{Q44. A disk is 65\% full under STCS and compaction fails with out-of-space errors. Why?}\\ \textbf{Answer:} STCS can need up to \textasciitilde{}50\% free disk space temporarily while merging large SSTables into a new SSTable before deleting originals.\\[5pt]
+\noindent\textbf{Q45. Deleted records mysteriously reappear ("zombie data") after restoring an old down node. Why?}\\ \textbf{Answer:} The node was down longer than `gc\_grace\_seconds`, so tombstones were compacted away before the node received them.\\[5pt]
+\subsection*{Advanced Understanding}
+\noindent\textbf{Q46. What is Hinted Handoff?}\\ \textbf{Answer:} If a replica node is temporarily unreachable during a write, the Coordinator saves a local "hint" and replays the missed write once that node returns online.\\[5pt]
+\noindent\textbf{Q47. How does Murmur3Partitioner distribute data across the ring?}\\ \textbf{Answer:} It hashes the partition key to a 64-bit signed integer token (`-2\textasciicircum{}63` to `2\textasciicircum{}63 - 1`), spreading keys uniformly around the token ring.\\[5pt]
+\noindent\textbf{Q48. Why is `R + W > RF` only an assumption rather than an absolute magic guarantee?}\\ \textbf{Answer:} It assumes synchronized clocks (Last-Write-Wins relies on timestamps), healthy non-split replicas, and consistent write/read routing.\\[5pt]
+\noindent\textbf{Q49. How does Cassandra resolve write conflicts between two concurrent updates?}\\ \textbf{Answer:} Last-Write-Wins (LWW): the cell bearing the higher write timestamp supersedes the older one.\\[5pt]
+\noindent\textbf{Q50. Why can’t you change the `PRIMARY KEY` of an existing Cassandra table with `ALTER TABLE`?}\\ \textbf{Answer:} The partition key physically determines token hashes and ring placement, and clustering columns define on-disk SSTable sort order—create a new table instead.\\[5pt]
+\end{document}

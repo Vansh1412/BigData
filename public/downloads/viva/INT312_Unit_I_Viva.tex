@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{xcolor,fancyhdr,enumitem,titlesec}
+\definecolor{sage}{HTML}{4F6852}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{INT312 — Big Data Fundamentals (2026–27)}
+\rhead{Unit I Viva Bank}
+\cfoot{Page \thepage}
+\begin{document}
+\section*{\color{sage}INT312 — Unit I: Introduction to Hadoop}
+\textbf{Total Unique Questions:} 50\\[6pt]
+\subsection*{Basic Conceptual}
+\noindent\textbf{Q1. What is data?}\\ \textbf{Answer:} Data refers to raw, unprocessed facts, figures, symbols, text, or media recordings representing real-world entities or events before analysis.\\[5pt]
+\noindent\textbf{Q2. What is Big Data?}\\ \textbf{Answer:} Big Data refers to extremely large, fast-moving, or diverse datasets that exceed the storage and processing capacity of traditional single-server tools and require distributed systems.\\[5pt]
+\noindent\textbf{Q3. Name the three primary types of data.}\\ \textbf{Answer:} Structured data, semi-structured data, and unstructured data.\\[5pt]
+\noindent\textbf{Q4. What is structured data? Give two examples.}\\ \textbf{Answer:} Structured data follows a rigid, predefined tabular schema of rows and columns. Examples: student marks tables and banking transaction ledgers.\\[5pt]
+\noindent\textbf{Q5. What is semi-structured data? Give two examples.}\\ \textbf{Answer:} Semi-structured data uses self-describing tags or keys without strict relational rows. Examples: JSON API payloads, XML files, and website server logs.\\[5pt]
+\noindent\textbf{Q6. What is unstructured data? Give two examples.}\\ \textbf{Answer:} Unstructured data has no predefined schema or tabular layout. Examples: videos, CCTV footage, photographs, audio recordings, and social media posts.\\[5pt]
+\noindent\textbf{Q7. List the 5 V’s of Big Data.}\\ \textbf{Answer:} Volume, Velocity, Variety, Veracity, and Value.\\[5pt]
+\noindent\textbf{Q8. Define Volume in Big Data.}\\ \textbf{Answer:} Volume denotes the massive scale or total quantity of data generated and stored—ranging from terabytes to petabytes and exabytes.\\[5pt]
+\noindent\textbf{Q9. Define Velocity in Big Data.}\\ \textbf{Answer:} Velocity measures the speed at which new data is generated, ingested, and required to be processed or acted upon.\\[5pt]
+\noindent\textbf{Q10. Define Variety in Big Data.}\\ \textbf{Answer:} Variety refers to the diversity of data formats, schemas, and sources including text, numbers, JSON, sensor feeds, audio, and video.\\[5pt]
+\noindent\textbf{Q11. Define Veracity in Big Data.}\\ \textbf{Answer:} Veracity captures the trustworthiness, accuracy, completeness, and noise level of collected data.\\[5pt]
+\noindent\textbf{Q12. Define Value in Big Data.}\\ \textbf{Answer:} Value is the measurable insight, decision quality, revenue gain, or societal benefit derived from analyzing Big Data.\\[5pt]
+\noindent\textbf{Q13. What is Apache Hadoop?}\\ \textbf{Answer:} Apache Hadoop is an open-source Java framework for reliable, distributed storage and parallel processing of large datasets across clusters of commodity hardware.\\[5pt]
+\noindent\textbf{Q14. Who created Hadoop and which papers inspired it?}\\ \textbf{Answer:} Doug Cutting and Mike Cafarella created Hadoop, inspired by Google’s GFS (Google File System) and MapReduce papers.\\[5pt]
+\noindent\textbf{Q15. Name the four core modules of Apache Hadoop.}\\ \textbf{Answer:} Hadoop Common, HDFS (storage), YARN (resource management), and MapReduce (distributed processing).\\[5pt]
+\subsection*{Intermediate}
+\noindent\textbf{Q16. What is the difference between vertical scaling and horizontal scaling?}\\ \textbf{Answer:} Vertical scaling (scale-up) upgrades CPU/RAM on a single machine; horizontal scaling (scale-out) adds more commodity machines to distribute load and storage.\\[5pt]
+\noindent\textbf{Q17. What does commodity hardware mean in Hadoop?}\\ \textbf{Answer:} Affordable, off-the-shelf, non-specialized servers rather than expensive enterprise mainframes or SAN appliances.\\[5pt]
+\noindent\textbf{Q18. Explain Schema-on-Write vs. Schema-on-Read.}\\ \textbf{Answer:} RDBMS enforces Schema-on-Write (validate before loading). Hadoop/Hive uses Schema-on-Read (store raw data first; apply structure only when querying).\\[5pt]
+\noindent\textbf{Q19. What is fault tolerance in Hadoop?}\\ \textbf{Answer:} The ability to continue operating smoothly despite hardware failures by replicating HDFS blocks across nodes and automatically retrying failed compute tasks.\\[5pt]
+\noindent\textbf{Q20. What is Data Locality?}\\ \textbf{Answer:} Scheduling computation on the exact node (or rack) where the required data block already resides, avoiding expensive network data transfers.\\[5pt]
+\noindent\textbf{Q21. Why is Hadoop unsuitable for low-latency OLTP banking transfers?}\\ \textbf{Answer:} Hadoop is optimized for high-throughput batch scans (seconds to hours), not millisecond single-row ACID updates.\\[5pt]
+\noindent\textbf{Q22. What role does Hadoop Common play?}\\ \textbf{Answer:} It supplies shared Java libraries, RPC frameworks, configuration parsers, and OS utilities required by HDFS, YARN, and MapReduce.\\[5pt]
+\noindent\textbf{Q23. How does YARN improve over Hadoop 1.x?}\\ \textbf{Answer:} YARN decouples resource management (ResourceManager/NodeManager) from job monitoring (per-job ApplicationMaster), enabling multi-framework execution and higher scalability.\\[5pt]
+\noindent\textbf{Q24. Name the three installation modes of Apache Hadoop.}\\ \textbf{Answer:} Standalone (Local) mode, Pseudo-distributed mode, and Fully distributed mode.\\[5pt]
+\noindent\textbf{Q25. What happens in Standalone (Local) mode?}\\ \textbf{Answer:} No HDFS or YARN daemons start; Hadoop runs as a single JVM process directly against the local OS filesystem for debugging.\\[5pt]
+\noindent\textbf{Q26. What is Pseudo-distributed mode?}\\ \textbf{Answer:} All Hadoop daemons (NameNode, DataNode, SecondaryNameNode, ResourceManager, NodeManager) run as separate Java processes on a single host simulating a cluster.\\[5pt]
+\noindent\textbf{Q27. Why is passwordless SSH required in Pseudo-distributed mode?}\\ \textbf{Answer:} Startup scripts (start-dfs.sh, start-yarn.sh) SSH into localhost to spawn daemons without repeatedly prompting for a password.\\[5pt]
+\noindent\textbf{Q28. Which data type accounts for the largest share of enterprise Big Data?}\\ \textbf{Answer:} Unstructured data (often estimated around 80\%), such as media, documents, chat logs, and free text.\\[5pt]
+\noindent\textbf{Q29. Give two real-world challenges of Big Data beyond storage size.}\\ \textbf{Answer:} Data privacy/security compliance and Veracity issues (dirty, duplicated, missing, or biased data).\\[5pt]
+\noindent\textbf{Q30. How does distributed storage enable parallel processing?}\\ \textbf{Answer:} Splitting a file across N machines lets all N machines read and compute on their local block simultaneously, reducing total job time nearly by a factor of N.\\[5pt]
+\subsection*{Command / Code / Formula}
+\noindent\textbf{Q31. Which XML file defines fs.defaultFS?}\\ \textbf{Answer:} core-site.xml, typically set to hdfs://localhost:9000 in Hadoop 3.3.x pseudo-distributed mode.\\[5pt]
+\noindent\textbf{Q32. Which XML file configures dfs.replication?}\\ \textbf{Answer:} hdfs-site.xml (set to 1 for single-node labs, default 3 for production clusters).\\[5pt]
+\noindent\textbf{Q33. What property inside mapred-site.xml enables YARN execution?}\\ \textbf{Answer:} mapreduce.framework.name set to yarn.\\[5pt]
+\noindent\textbf{Q34. What auxiliary service is set inside yarn-site.xml for MapReduce?}\\ \textbf{Answer:} yarn.nodemanager.aux-services set to mapreduce\_shuffle.\\[5pt]
+\noindent\textbf{Q35. Which command formats the NameNode before first startup?}\\ \textbf{Answer:} hdfs namenode -format (run ONLY once on a fresh cluster).\\[5pt]
+\noindent\textbf{Q36. Which commands start HDFS and YARN services?}\\ \textbf{Answer:} start-dfs.sh followed by start-yarn.sh.\\[5pt]
+\noindent\textbf{Q37. Which command lists all running Hadoop Java daemons?}\\ \textbf{Answer:} jps (Java Virtual Machine Process Status tool).\\[5pt]
+\noindent\textbf{Q38. What are the default NameNode and ResourceManager Web UI ports in Hadoop 3?}\\ \textbf{Answer:} NameNode Web UI: 9870 (was 50070 in Hadoop 2). ResourceManager Web UI: 8088.\\[5pt]
+\noindent\textbf{Q39. Which file holds JAVA\_HOME specifically for non-interactive Hadoop daemons?}\\ \textbf{Answer:} \$HADOOP\_HOME/etc/hadoop/hadoop-env.sh.\\[5pt]
+\noindent\textbf{Q40. What permissions are required on \textasciitilde{}/.ssh/authorized\_keys?}\\ \textbf{Answer:} 0600 (read/write for owner only); OpenSSH rejects overly permissive files.\\[5pt]
+\subsection*{Scenario-Based}
+\noindent\textbf{Q41. You ran hdfs namenode -format a second time and now DataNode disappeared from jps. Why?}\\ \textbf{Answer:} Re-formatting generated a new clusterID on NameNode that no longer matches the old clusterID stored in DataNode’s VERSION file.\\[5pt]
+\noindent\textbf{Q42. A smart-traffic platform ingests live camera frames and corrupted GPS pings every second. Which V’s dominate?}\\ \textbf{Answer:} Velocity (live per-second feeds), Variety (video + GPS), Volume (continuous archive), and Veracity (corrupted pings).\\[5pt]
+\noindent\textbf{Q43. Why should a university store 10 years of student portal click logs in Hadoop rather than MySQL?}\\ \textbf{Answer:} Logs are append-only, semi-structured, high-volume, and analyzed in batch—Hadoop stores them cheaply with horizontal scaling and Schema-on-Read.\\[5pt]
+\noindent\textbf{Q44. A startup wants to process 50 MB of clean student records daily. Do they need Hadoop?}\\ \textbf{Answer:} No—a single PostgreSQL or SQLite instance handles 50 MB effortlessly without distributed cluster overhead.\\[5pt]
+\noindent\textbf{Q45. Your SSH test passes interactively, yet start-dfs.sh prints "ERROR: JAVA\_HOME is not set". What is the fix?}\\ \textbf{Answer:} Non-interactive shells skip \textasciitilde{}/.bashrc; export JAVA\_HOME explicitly inside etc/hadoop/hadoop-env.sh.\\[5pt]
+\subsection*{Advanced Understanding}
+\noindent\textbf{Q46. Why does Hadoop favor sequential throughput over random seek latency?}\\ \textbf{Answer:} Hard disks stream large contiguous blocks far faster than performing frequent random seeks across platters.\\[5pt]
+\noindent\textbf{Q47. How does separating YARN from MapReduce protect cluster utilization?}\\ \textbf{Answer:} Dynamic containers replace rigid static Map/Reduce slots, so memory and CPU can be shared freely across MapReduce, Spark, and Tez jobs.\\[5pt]
+\noindent\textbf{Q48. Why is Hadoop 3.3.x incompatible with mixing Hadoop 1.x JobTracker configs?}\\ \textbf{Answer:} Hadoop 3 completely removed MRv1 JobTracker/TaskTracker daemons and changed default ports and env-whitelist settings.\\[5pt]
+\noindent\textbf{Q49. In Hadoop 3, what is the purpose of yarn.nodemanager.env-whitelist?}\\ \textbf{Answer:} It controls which environment variables from the NodeManager host are forwarded safely into YARN execution containers.\\[5pt]
+\noindent\textbf{Q50. Explain the relationship between a Data Lake and a traditional Data Warehouse.}\\ \textbf{Answer:} A Data Lake (e.g., HDFS/S3) stores raw multi-format data with Schema-on-Read; a Data Warehouse stores curated structured tables optimized for BI reporting.\\[5pt]
+\end{document}

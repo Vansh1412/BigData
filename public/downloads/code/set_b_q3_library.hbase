@@ -1,0 +1,25 @@
+# a) Check HBase version
+version
+
+# b) Region servers, active regions & cluster health
+status 'detailed'
+
+# c) Create table Library with column family Books
+create 'Library', 'Books'
+
+# d) Add new column family student
+alter 'Library', NAME => 'student'
+
+# e) Change Books maximum versions to 4
+alter 'Library', {NAME => 'Books', VERSIONS => 4}
+
+# f-h) Insert values for row 1
+put 'Library', '1', 'Books:book_title', 'Hadoop: The Definitive Guide'
+put 'Library', '1', 'student:student_id', 'S101'
+put 'Library', '1', 'student:student_name', 'Alice'
+
+# i) Retrieve row 1
+get 'Library', '1'
+
+# j) Display all table contents
+scan 'Library'

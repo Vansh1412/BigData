@@ -1,0 +1,23 @@
+# 1. Create table Student with column families subjects and address
+create 'Student', 'subjects', 'address'
+
+# 2. Insert subject1, subject2, subject3 under subjects
+put 'Student', '1', 'subjects:subject1', 'Big Data'
+put 'Student', '1', 'subjects:subject2', 'DBMS'
+put 'Student', '1', 'subjects:subject3', 'Java'
+
+# 3. Insert city and state under address
+put 'Student', '1', 'address:city', 'Delhi'
+put 'Student', '1', 'address:state', 'Delhi'
+
+# 4. Retrieve the city column
+get 'Student', '1', {COLUMN => 'address:city'}
+# Alternatively across all rows: scan 'Student', {COLUMNS => ['address:city']}
+
+# 5. Add a column family named personal
+alter 'Student', NAME => 'personal'
+describe 'Student'
+
+# 6. Drop table Student (MUST disable first)
+disable 'Student'
+drop 'Student'

@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{xcolor,fancyhdr,enumitem,titlesec}
+\definecolor{sage}{HTML}{4F6852}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{INT312 — Big Data Fundamentals (2026–27)}
+\rhead{Unit II Viva Bank}
+\cfoot{Page \thepage}
+\begin{document}
+\section*{\color{sage}INT312 — Unit II: Hadoop Architecture}
+\textbf{Total Unique Questions:} 50\\[6pt]
+\subsection*{Basic Conceptual}
+\noindent\textbf{Q1. What is HDFS?}\\ \textbf{Answer:} HDFS (Hadoop Distributed File System) is Hadoop’s fault-tolerant, distributed storage layer designed to store huge files across clusters of commodity machines.\\[5pt]
+\noindent\textbf{Q2. What type of architecture does HDFS follow?}\\ \textbf{Answer:} Master–worker architecture: one NameNode (master) manages metadata, while multiple DataNodes (workers) store raw data blocks.\\[5pt]
+\noindent\textbf{Q3. What is the role of the NameNode?}\\ \textbf{Answer:} The NameNode manages the filesystem namespace, directory tree, permissions, and file-to-block-to-DataNode mappings in memory.\\[5pt]
+\noindent\textbf{Q4. Does the NameNode store actual user file bytes?}\\ \textbf{Answer:} No. It stores only metadata; actual file bytes live exclusively inside DataNodes.\\[5pt]
+\noindent\textbf{Q5. What is the role of a DataNode?}\\ \textbf{Answer:} DataNodes store actual HDFS data blocks on local disks, serve read/write requests to clients, and report health and block lists to the NameNode.\\[5pt]
+\noindent\textbf{Q6. What is the default HDFS block size in Hadoop 2 and Hadoop 3?}\\ \textbf{Answer:} 128 MB (compared to 64 MB in older Hadoop 1.x).\\[5pt]
+\noindent\textbf{Q7. What is the default replication factor in HDFS?}\\ \textbf{Answer:} 3 replicas per block.\\[5pt]
+\noindent\textbf{Q8. What is a Heartbeat in HDFS?}\\ \textbf{Answer:} A periodic signal (default every 3 seconds) sent by each DataNode to the NameNode confirming the node is alive.\\[5pt]
+\noindent\textbf{Q9. What is a Block Report?}\\ \textbf{Answer:} A complete list of all HDFS blocks currently stored on a DataNode, sent periodically to the NameNode to maintain accurate metadata.\\[5pt]
+\noindent\textbf{Q10. What is MapReduce?}\\ \textbf{Answer:} A distributed programming paradigm that processes large datasets in parallel using two primary phases: Map (transform/filter) and Reduce (aggregate).\\[5pt]
+\noindent\textbf{Q11. What is the fundamental data unit in MapReduce?}\\ \textbf{Answer:} A key-value pair `(key, value)`.\\[5pt]
+\noindent\textbf{Q12. What is the role of JobTracker?}\\ \textbf{Answer:} In legacy Hadoop 1.x (MRv1), JobTracker was the single master handling both cluster resource management and job scheduling/monitoring.\\[5pt]
+\noindent\textbf{Q13. What is the role of TaskTracker?}\\ \textbf{Answer:} In legacy Hadoop 1.x (MRv1), TaskTracker was the worker daemon running fixed Map/Reduce task slots on slave nodes.\\[5pt]
+\noindent\textbf{Q14. Which Hadoop generation uses JobTracker and TaskTracker?}\\ \textbf{Answer:} Hadoop 1.x (legacy MapReduce v1) only. They were replaced by YARN in Hadoop 2.x and 3.x.\\[5pt]
+\noindent\textbf{Q15. What does the `\_SUCCESS` file mean in MapReduce output?}\\ \textbf{Answer:} It is a 0-byte marker file confirming the job finished cleanly with all tasks succeeding.\\[5pt]
+\subsection*{Intermediate}
+\noindent\textbf{Q16. What is the true role of the Secondary NameNode?}\\ \textbf{Answer:} Checkpointing—periodically fetching FSImage and EditLog from NameNode, merging them into a fresh compacted FSImage, and uploading it back. It is NOT a hot failover standby.\\[5pt]
+\noindent\textbf{Q17. Explain FSImage vs. EditLog.}\\ \textbf{Answer:} FSImage is a point-in-time snapshot of the entire HDFS namespace; EditLog is an append-only transaction log recording recent changes since the snapshot.\\[5pt]
+\noindent\textbf{Q18. What is Rack Awareness in HDFS?}\\ \textbf{Answer:} A replica placement policy (for RF=3: 1st local/random node, 2nd different rack, 3rd same second rack) balancing fault tolerance against cross-rack bandwidth.\\[5pt]
+\noindent\textbf{Q19. What is an InputSplit vs. an HDFS Block?}\\ \textbf{Answer:} An HDFS Block is a physical chunk of bytes on disk; an InputSplit is a logical record-aligned slice created by InputFormat for a single Mapper.\\[5pt]
+\noindent\textbf{Q20. What is the job of a RecordReader?}\\ \textbf{Answer:} It reads bytes from an InputSplit and converts them into `(K1, V1)` key-value pairs passed to the Mapper.\\[5pt]
+\noindent\textbf{Q21. What is a Combiner in MapReduce?}\\ \textbf{Answer:} An optional local mini-reducer executed on each Mapper’s output to aggregate duplicate keys before Shuffle, slashing network traffic.\\[5pt]
+\noindent\textbf{Q22. What is a Partitioner?}\\ \textbf{Answer:} It decides which Reducer receives each intermediate key, typically via `hash(key) \% numReducers`.\\[5pt]
+\noindent\textbf{Q23. Explain Shuffle and Sort.}\\ \textbf{Answer:} Shuffle transfers intermediate map outputs across the network to assigned Reducers; Sort orders keys and groups identical keys into `(K2, Iterable<V2>)`.\\[5pt]
+\noindent\textbf{Q24. How does the HDFS Write Pipeline replicate blocks?}\\ \textbf{Answer:} The client streams data packets to DataNode 1, which writes locally and forwards to DataNode 2, which forwards to DataNode 3. ACKs travel backwards along the chain.\\[5pt]
+\noindent\textbf{Q25. Does a 20 MB file consume 128 MB of disk space in HDFS?}\\ \textbf{Answer:} No. Block size is an upper bound; a 20 MB file occupies only 20 MB per replica (60 MB total at RF=3).\\[5pt]
+\noindent\textbf{Q26. Explain `put` vs. `copyFromLocal`.}\\ \textbf{Answer:} Both upload local files to HDFS, except `-put` also supports stdin (`-`) and multiple sources, while `-copyFromLocal` strictly requires local filesystem sources.\\[5pt]
+\noindent\textbf{Q27. Explain `cp` vs. `mv` in HDFS.}\\ \textbf{Answer:} `-cp` copies a file keeping the original intact; `-mv` moves/renames the file by updating namespace metadata and removing the source entry.\\[5pt]
+\noindent\textbf{Q28. Explain `rm` vs. `rmdir` in HDFS.}\\ \textbf{Answer:} `-rm` deletes files (and directories with `-rm -r`); `-rmdir` deletes only empty directories.\\[5pt]
+\noindent\textbf{Q29. Explain `ls` vs. `count` in HDFS.}\\ \textbf{Answer:} `-ls` lists individual file entries and metadata; `-count` prints summary totals (directory count, file count, byte size, path).\\[5pt]
+\noindent\textbf{Q30. Why must the MapReduce output directory NOT already exist?}\\ \textbf{Answer:} To protect expensive prior cluster outputs from accidental overwriting; FileOutputFormat aborts with FileAlreadyExistsException.\\[5pt]
+\subsection*{Command / Code / Formula}
+\noindent\textbf{Q31. How many blocks are needed for a 500 MB file with 128 MB block size?}\\ \textbf{Answer:} ceil(500 / 128) = 4 blocks (three 128 MB blocks + one 116 MB block).\\[5pt]
+\noindent\textbf{Q32. For that 500 MB file at RF=3, how much total disk storage is consumed?}\\ \textbf{Answer:} 500 MB × 3 = 1,500 MB (1.5 GB) across 12 total block replicas.\\[5pt]
+\noindent\textbf{Q33. Convert permission `rwxr-xrw-` into octal notation.}\\ \textbf{Answer:} Owner rwx = 7, Group r-x = 5, Others rw- = 6 -> octal 756.\\[5pt]
+\noindent\textbf{Q34. Convert permission `rwxr-xrwx` into octal notation.}\\ \textbf{Answer:} Owner rwx = 7, Group r-x = 5, Others rwx = 7 -> octal 757.\\[5pt]
+\noindent\textbf{Q35. Which command merges all files inside `/University` into one local file?}\\ \textbf{Answer:} `hdfs dfs -getmerge /University mergedata.txt`\\[5pt]
+\noindent\textbf{Q36. Which command changes replication factor of `/finalexam/F1` to 2?}\\ \textbf{Answer:} `hdfs dfs -setrep 2 /finalexam/F1`\\[5pt]
+\noindent\textbf{Q37. What does `hdfs dfs -head /Library/Reviews.txt` display?}\\ \textbf{Answer:} The first 1 KB (1,024 bytes) of the file (Hadoop 3+).\\[5pt]
+\noindent\textbf{Q38. What do the flags `-e`, `-d`, `-f`, and `-z` check in `hdfs dfs -test`?}\\ \textbf{Answer:} `-e` exists, `-d` is directory, `-f` is regular file, `-z` is zero-byte empty file. Exit code 0 = true.\\[5pt]
+\noindent\textbf{Q39. Which command appends local `details.txt` onto HDFS `/University/Courses.txt`?}\\ \textbf{Answer:} `hdfs dfs -appendToFile details.txt /University/Courses.txt`\\[5pt]
+\noindent\textbf{Q40. How do you run the bundled WordCount JAR from the command line?}\\ \textbf{Answer:} `hadoop jar \$HADOOP\_HOME/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /in /out`\\[5pt]
+\subsection*{Scenario-Based}
+\noindent\textbf{Q41. You ran `hdfs dfs -test -f /Library/Reviews.txt` and saw nothing printed. Did it fail?}\\ \textbf{Answer:} No—`-test` prints nothing to stdout; immediately run `echo \$?` (0 means TRUE, 1 means FALSE).\\[5pt]
+\noindent\textbf{Q42. If you run `hdfs dfs -chmod 444 /finalexam` first, can a normal user create `F1` inside it?}\\ \textbf{Answer:} No—without write/execute permission on the directory, creating files fails with AccessControlException. Create F1 first, then lock permissions.\\[5pt]
+\noindent\textbf{Q43. A DataNode crashes permanently while holding replicas of 400 blocks. What does the NameNode do?}\\ \textbf{Answer:} After heartbeats time out, the NameNode detects under-replicated blocks and instructs surviving DataNodes to re-replicate copies to restore RF.\\[5pt]
+\noindent\textbf{Q44. Why is storing 10 million 1 KB text files in HDFS called the "small-files problem"?}\\ \textbf{Answer:} Each file and block consumes \textasciitilde{}150 bytes of NameNode RAM metadata; millions of tiny files exhaust NameNode memory while wasting disk bandwidth.\\[5pt]
+\noindent\textbf{Q45. In default WordCount on `Reviews.txt`, why do `books` and `books.` appear as separate keys?}\\ \textbf{Answer:} Default `StringTokenizer` splits solely on whitespace and leaves punctuation and capitalization untouched.\\[5pt]
+\subsection*{Advanced Understanding}
+\noindent\textbf{Q46. How does HDFS High Availability (HA) remove the NameNode Single Point of Failure?}\\ \textbf{Answer:} It pairs an Active and Standby NameNode synchronized through a Quorum Journal Manager (QJM) with ZooKeeper automatic failover.\\[5pt]
+\noindent\textbf{Q47. Why can’t a Reducer output a valid average if you blindly reuse the same Reducer as a Combiner?}\\ \textbf{Answer:} Average is NOT associative: avg(avg(2,4), 10) = 6.5, whereas true avg(2,4,10) = 5.33. Pass `(sum, count)` pairs instead.\\[5pt]
+\noindent\textbf{Q48. What is speculative execution in MapReduce?}\\ \textbf{Answer:} If one straggler task runs unusually slowly, the framework launches a duplicate backup attempt on another node and takes whichever finishes first.\\[5pt]
+\noindent\textbf{Q49. What happens to a record that crosses a physical HDFS block boundary?}\\ \textbf{Answer:} RecordReader seamlessly reads the trailing bytes from the next block replica so no line is ever broken or lost.\\[5pt]
+\noindent\textbf{Q50. Explain HDFS Federation.}\\ \textbf{Answer:} Multiple independent NameNodes sharing one common pool of DataNodes, each managing its own namespace to scale metadata horizontally.\\[5pt]
+\end{document}

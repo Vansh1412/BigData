@@ -1,0 +1,479 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{listings,xcolor,fancyhdr}
+\definecolor{sage}{HTML}{4F6852}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single}
+\begin{document}
+\section*{\color{sage}PYQ Set A — Complete Solved Paper}
+Uploaded Question Paper Set A (Q1–Q10; year \& marks not visible). Includes Pig supplementary note.\\[8pt]
+\subsection*{Set A Q1: HDFS Directory, File Copy, Tail, Execute Permission \& Transfer to Desktop}
+Perform the following operations in HDFS (Uploaded Question Paper Set A — examination year and marks not visible):\\
+a) Create a directory named DIR1 in Hadoop.\\
+b) Copy a local file into it.\\
+c) Display the last few rows of the file.\\
+d) Change its permissions so anyone can execute it.\\
+e) Transfer the file back to the computer's Desktop.\\
+\begin{lstlisting}
+# a) Create directory named DIR1 in HDFS
+hdfs dfs -mkdir /DIR1
+
+# b) Copy a local file (e.g., sample.txt) into DIR1
+hdfs dfs -copyFromLocal sample.txt /DIR1/
+# Alternative: hdfs dfs -put sample.txt /DIR1/
+
+# c) Display the last few rows (last 1 KB natively, or exact last 5 lines)
+hdfs dfs -tail /DIR1/sample.txt
+# Exact last 5 lines:
+hdfs dfs -cat /DIR1/sample.txt | tail -n 5
+
+# d) Change permissions so anyone can execute it (adds +x for u, g, o)
+hdfs dfs -chmod a+x /DIR1/sample.txt
+# Verify:
+hdfs dfs -ls /DIR1/sample.txt
+
+# e) Transfer the file back to the computer's Desktop
+hdfs dfs -get /DIR1/sample.txt ~/Desktop/
+# Alternative: hdfs dfs -copyToLocal /DIR1/sample.txt ~/Desktop/
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+-rwxr-xr-x   1 student supergroup  128 2026-12-29 10:00 /DIR1/sample.txt
+(sample.txt copied to ~/Desktop/sample.txt)
+\end{lstlisting}
+\subsection*{Set A Q2: MapReduce — Sum of Prime and Non-Prime Numbers}
+Write a Java program using the Mapper, Reducer and Driver templates to calculate the sum of prime and non-prime numbers.\\
+\begin{lstlisting}
+import java.io.IOException;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+
+public class PrimeNonPrimeSumMR {
+
+    public static class PrimeMapper extends Mapper<LongWritable, Text, Text, IntWritable> {
+        private static final Text PRIME = new Text("PRIME_SUM");
+        private static final Text NON_PRIME = new Text("NON_PRIME_SUM");
+
+        private boolean isPrime(int n) {
+            if (n <= 1) return false;
+            for (int i = 2; i * i <= n; i++) {
+                if (n % i == 0) return false;
+            }
+            return true;
+        }
+
+        @Override
+        protected void map(LongWritable key, Text value, Context context)
+                throws IOException, InterruptedException {
+            for (String token : value.toString().trim().split("\\s+")) {
+                if (token.isEmpty()) continue;
+                int num = Integer.parseInt(token);
+                if (isPrime(num)) {
+                    context.write(PRIME, new IntWritable(num));
+                } else {
+                    // Assumption: integers <= 1 and composite numbers are grouped into NON_PRIME_SUM
+                    context.write(NON_PRIME, new IntWritable(num));
+                }
+            }
+        }
+    }
+
+    public static class SumReducer extends Reducer<Text, IntWritable, Text, IntWritable> {
+        @Override
+        protected void reduce(Text key, Iterable<IntWritable> values, Context context)
+                throws IOException, InterruptedException {
+            int sum = 0;
+            for (IntWritable val : values) {
+                sum += val.get();
+            }
+            context.write(key, new IntWritable(sum));
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Job job = Job.getInstance(new Configuration(), "Sum of Prime and Non-Prime");
+        job.setJarByClass(PrimeNonPrimeSumMR.class);
+        job.setMapperClass(PrimeMapper.class);
+        job.setCombinerClass(SumReducer.class);
+        job.setReducerClass(SumReducer.class);
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(IntWritable.class);
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+        System.exit(job.waitForCompletion(true) ? 0 : 1);
+    }
+}
+\end{lstlisting}
+\begin{lstlisting}
+mkdir -p cls
+javac -classpath "$(hadoop classpath)" -d cls PrimeNonPrimeSumMR.java
+jar -cvf primesum.jar -C cls/ .
+hdfs dfs -mkdir -p /prime_in
+hdfs dfs -put numbers.txt /prime_in/
+hadoop jar primesum.jar PrimeNonPrimeSumMR /prime_in /prime_out
+hdfs dfs -cat /prime_out/part-r-00000
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+NON_PRIME_SUM	37
+PRIME_SUM	28
+\end{lstlisting}
+\subsection*{Set A Q3: Apache HBase Using Java API — Create Table ABC (cf1, cf2)}
+Create a table named ABC in Apache HBase with two column families: cf1 and cf2 using the Java API.\\
+\begin{lstlisting}
+import java.io.IOException;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.hbase.HBaseConfiguration;
+import org.apache.hadoop.hbase.TableName;
+import org.apache.hadoop.hbase.client.Admin;
+import org.apache.hadoop.hbase.client.ColumnFamilyDescriptorBuilder;
+import org.apache.hadoop.hbase.client.Connection;
+import org.apache.hadoop.hbase.client.ConnectionFactory;
+import org.apache.hadoop.hbase.client.TableDescriptor;
+import org.apache.hadoop.hbase.client.TableDescriptorBuilder;
+import org.apache.hadoop.hbase.util.Bytes;
+
+public class CreateHBaseTableABC {
+    public static void main(String[] args) throws IOException {
+        Configuration config = HBaseConfiguration.create();
+        // Set ZooKeeper quorum if connecting remotely:
+        // config.set("hbase.zookeeper.quorum", "localhost");
+
+        try (Connection connection = ConnectionFactory.createConnection(config);
+             Admin admin = connection.getAdmin()) {
+
+            TableName tableName = TableName.valueOf("ABC");
+            if (admin.tableExists(tableName)) {
+                System.out.println("Table ABC already exists.");
+                return;
+            }
+
+            TableDescriptor tableDesc = TableDescriptorBuilder.newBuilder(tableName)
+                .setColumnFamily(ColumnFamilyDescriptorBuilder.of(Bytes.toBytes("cf1")))
+                .setColumnFamily(ColumnFamilyDescriptorBuilder.of(Bytes.toBytes("cf2")))
+                .build();
+
+            admin.createTable(tableDesc);
+            System.out.println("Table ABC created successfully with column families cf1 and cf2.");
+        }
+    }
+}
+\end{lstlisting}
+\begin{lstlisting}
+javac -cp "$(hbase classpath)" CreateHBaseTableABC.java
+java -cp ".:$(hbase classpath)" CreateHBaseTableABC
+# Verify inside hbase shell: describe 'ABC'
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Table ABC created successfully with column families cf1 and cf2.
+\end{lstlisting}
+\subsection*{Set A Q4: Apache Hive — State-Wise Partitioning}
+Perform state-wise partitioning in Apache Hive using data containing State, City, and Population.\\
+\begin{lstlisting}
+CREATE TABLE city_population_raw (
+  state STRING,
+  city STRING,
+  population BIGINT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+LOAD DATA LOCAL INPATH '/home/student/city_pop.csv' INTO TABLE city_population_raw;
+
+CREATE TABLE city_pop_partitioned (
+  city STRING,
+  population BIGINT
+)
+PARTITIONED BY (state STRING)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+SET hive.exec.dynamic.partition=true;
+SET hive.exec.dynamic.partition.mode=nonstrict;
+
+-- Note: state MUST be selected LAST
+INSERT OVERWRITE TABLE city_pop_partitioned PARTITION (state)
+SELECT city, population, state FROM city_population_raw;
+
+SHOW PARTITIONS city_pop_partitioned;
+SELECT * FROM city_pop_partitioned WHERE state = 'California';
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+state=California
+state=Florida
+state=Texas
+
+LosAngeles  3900000  California
+SanDiego    1400000  California
+\end{lstlisting}
+\subsection*{Set A Q5: HBase Shell — Student Table Operations}
+Perform the following operations on a Student table in Apache HBase shell:\\
+1. Create table Student with column families subjects and address.\\
+2. Create subject1, subject2 and subject3 qualifiers under subjects and insert values.\\
+3. Create city and state under address and insert values.\\
+4. Retrieve the city column.\\
+5. Add a column family named personal.\\
+6. Drop table Student.\\
+\begin{lstlisting}
+# 1. Create table Student with column families subjects and address
+create 'Student', 'subjects', 'address'
+
+# 2. Insert subject1, subject2, subject3 under subjects
+put 'Student', '1', 'subjects:subject1', 'Big Data'
+put 'Student', '1', 'subjects:subject2', 'DBMS'
+put 'Student', '1', 'subjects:subject3', 'Java'
+
+# 3. Insert city and state under address
+put 'Student', '1', 'address:city', 'Delhi'
+put 'Student', '1', 'address:state', 'Delhi'
+
+# 4. Retrieve the city column
+get 'Student', '1', {COLUMN => 'address:city'}
+# Alternatively across all rows: scan 'Student', {COLUMNS => ['address:city']}
+
+# 5. Add a column family named personal
+alter 'Student', NAME => 'personal'
+describe 'Student'
+
+# 6. Drop table Student (MUST disable first)
+disable 'Student'
+drop 'Student'
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+COLUMN                 CELL
+ address:city          value=Delhi
+1 row(s)
+(After disable & drop: Table 'Student' removed)
+\end{lstlisting}
+\subsection*{Set A Q6: Apache Pig — Local Mode Data Processing (PYQ-Only Extra)}
+Using Apache Pig in local mode, perform the following operations:\\
+1. Create a relation by loading data containing State, City and population.\\
+2. Display cities belonging to California.\\
+3. Group data by state.\\
+4. Divide population by 100.\\
+5. Store output on the local machine.\\
+\begin{lstlisting}
+-- Start with: pig -x local
+
+-- 1. Load data containing State, City, and population
+cities = LOAD '/home/student/cities.csv'
+         USING PigStorage(',')
+         AS (state:chararray, city:chararray, population:long);
+
+-- 2. Display cities belonging to California
+ca_rows = FILTER cities BY state == 'California';
+ca_cities = FOREACH ca_rows GENERATE city;
+DUMP ca_cities;
+
+-- 3. Group data by state
+grouped_by_state = GROUP cities BY state;
+DUMP grouped_by_state;
+
+-- 4. Divide population by 100
+scaled_pop = FOREACH cities GENERATE state, city, (population / 100.0) AS pop_scaled;
+DUMP scaled_pop;
+
+-- 5. Store output on the local machine (output directory must NOT exist)
+STORE scaled_pop INTO '/home/student/pig_scaled_out' USING PigStorage(',');
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+(LosAngeles)
+(SanDiego)
+
+(California,LosAngeles,39000.0)
+(California,SanDiego,14000.0)
+(Texas,Houston,23000.0)
+(Texas,Austin,9600.0)
+\end{lstlisting}
+\subsection*{Set A Q7: Apache Hive — Bucketing by ID (ID, Name, City)}
+Perform bucketing in Apache Hive using data with ID, Name, and City. Bucket the data by ID and display the results.\\
+\begin{lstlisting}
+SET hive.enforce.bucketing=true;
+
+CREATE TABLE people_raw (
+  id INT,
+  name STRING,
+  city STRING
+)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+LOAD DATA LOCAL INPATH '/home/student/people.csv' INTO TABLE people_raw;
+
+CREATE TABLE people_bucketed (
+  id INT,
+  name STRING,
+  city STRING
+)
+CLUSTERED BY (id) INTO 4 BUCKETS
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+INSERT OVERWRITE TABLE people_bucketed
+SELECT id, name, city FROM people_raw;
+
+SELECT * FROM people_bucketed;
+SELECT * FROM people_bucketed TABLESAMPLE(BUCKET 1 OUT OF 4 ON id);
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+4  Divya   Chennai
+8  Harsh   Pune
+(Sampled bucket containing IDs with hash(id) % 4 == 0)
+\end{lstlisting}
+\subsection*{Set A Q8: MapReduce — Words Starting With 'a' (names.txt)}
+Write a Java MapReduce program using Mapper, Reducer and Driver to find words beginning with the letter 'a'. Use names.txt as the sample input.\\
+\begin{lstlisting}
+import java.io.IOException;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+
+public class WordsStartingWithAMR {
+    public static class AWordMapper extends Mapper<LongWritable, Text, Text, IntWritable> {
+        private static final IntWritable ONE = new IntWritable(1);
+
+        @Override
+        protected void map(LongWritable key, Text value, Context context)
+                throws IOException, InterruptedException {
+            for (String token : value.toString().trim().split("\\s+")) {
+                if (token.isEmpty()) continue;
+                // Case-insensitive assumption: treat 'A' and 'a' identically
+                String lower = token.toLowerCase();
+                if (lower.startsWith("a")) {
+                    context.write(new Text(token), ONE);
+                }
+            }
+        }
+    }
+
+    public static class AWordReducer extends Reducer<Text, IntWritable, Text, IntWritable> {
+        @Override
+        protected void reduce(Text key, Iterable<IntWritable> values, Context context)
+                throws IOException, InterruptedException {
+            int count = 0;
+            for (IntWritable val : values) {
+                count += val.get();
+            }
+            context.write(key, new IntWritable(count));
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Job job = Job.getInstance(new Configuration(), "Words Starting With a");
+        job.setJarByClass(WordsStartingWithAMR.class);
+        job.setMapperClass(AWordMapper.class);
+        job.setCombinerClass(AWordReducer.class);
+        job.setReducerClass(AWordReducer.class);
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(IntWritable.class);
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+        System.exit(job.waitForCompletion(true) ? 0 : 1);
+    }
+}
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Alice	1
+Amanda	1
+aditi	1
+ankit	1
+arjun	1
+\end{lstlisting}
+\subsection*{Set A Q9: Hive — Internal Table (Tab-Separated) \& Row-Level Delete Caveat}
+Use a tab-separated dataset with columns Name, City, Street, and Temp to perform the following Hive operations:\\
+1. Create an internal table and load data.\\
+2. Print distinct cities and their count.\\
+3. Print names starting with K.\\
+4. Print temperature values for all cities.\\
+5. Delete the row corresponding to Regent Street.\\
+\begin{lstlisting}
+-- 1. Create internal table (tab-separated) and load data
+CREATE TABLE weather_info (
+  name STRING,
+  city STRING,
+  street STRING,
+  temp DOUBLE
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY '\t'
+STORED AS TEXTFILE;
+
+LOAD DATA LOCAL INPATH '/home/student/weather.tsv' INTO TABLE weather_info;
+
+-- 2. Distinct cities and their count
+SELECT DISTINCT city FROM weather_info;
+SELECT COUNT(DISTINCT city) AS distinct_city_count FROM weather_info;
+
+-- 3. Names starting with K
+SELECT name FROM weather_info WHERE name LIKE 'K%';
+
+-- 4. Temperature values for all cities
+SELECT city, temp FROM weather_info;
+
+-- 5A. UNIVERSAL NON-ACID ALTERNATIVE (works on plain TEXTFILE tables!)
+INSERT OVERWRITE TABLE weather_info
+SELECT name, city, street, temp
+FROM weather_info
+WHERE street <> 'Regent Street';
+
+-- 5B. ACID TRANSACTIONAL DELETE (requires ORC + transactional=true)
+-- SET hive.support.concurrency=true;
+-- SET hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DbTxnManager;
+-- CREATE TABLE weather_acid (name STRING, city STRING, street STRING, temp DOUBLE)
+--   STORED AS ORC TBLPROPERTIES ('transactional'='true');
+-- INSERT INTO TABLE weather_acid SELECT * FROM weather_info;
+-- DELETE FROM weather_acid WHERE street = 'Regent Street';
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Distinct cities: Delhi, London, Mumbai (count = 3)
+Names starting with K: Karan, Kabir
+After removing Regent Street: 3 rows remain (Kabir, Meera, Anita).
+\end{lstlisting}
+\subsection*{Set A Q10: HDFS — finalexam Directory, Read-Only, Replication \& Move to evaluation}
+Execute the following HDFS operations:\\
+1. Create finalexam in HDFS with read-only permission for everyone.\\
+2. Create empty file F1.\\
+3. Change F1 replication factor to 2.\\
+4. Create evaluation and transfer F1 from finalexam into evaluation.\\
+5. Remove F1 from its original directory.\\
+\begin{lstlisting}
+# 1. Create finalexam directory
+hdfs dfs -mkdir /finalexam
+
+# 2. Create empty file F1 inside finalexam (must be done while writable)
+hdfs dfs -touchz /finalexam/F1
+
+# 3. Change F1 replication factor to 2
+hdfs dfs -setrep 2 /finalexam/F1
+
+# 4. Create evaluation and transfer F1 from finalexam to evaluation
+hdfs dfs -mkdir /evaluation
+hdfs dfs -cp /finalexam/F1 /evaluation/
+
+# 5. Remove F1 from its original directory
+hdfs dfs -rm /finalexam/F1
+
+# Set read-only permission for everyone on finalexam (r--r--r-- = 444; note directories normally need +x = 555 to enter/list)
+hdfs dfs -chmod 444 /finalexam
+
+# Note: Steps 4 (transfer) + 5 (remove original) together are equivalent to a single atomic move:
+# hdfs dfs -mv /finalexam/F1 /evaluation/
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Replication 2 set: /finalexam/F1
+Deleted /finalexam/F1
+(/evaluation/F1 now exists with replication target 2)
+\end{lstlisting}
+\end{document}

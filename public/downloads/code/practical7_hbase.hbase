@@ -1,0 +1,27 @@
+version
+status 'detailed'
+whoami
+help 'create'
+create 'Student', 'name', 'address'
+list
+describe 'Student'
+alter 'Student', {NAME => 'address', VERSIONS => 4, TTL => 300}
+
+put 'Student', 'CSE_101', 'name:first', 'Aarav'
+put 'Student', 'CSE_101', 'address:city', 'Delhi'
+put 'Student', 'ECE_201', 'name:first', 'Diya'
+put 'Student', 'ECE_201', 'address:city', 'Mumbai'
+
+get 'Student', 'CSE_101'
+scan 'Student'
+count 'Student'
+scan 'Student', {FILTER => "PrefixFilter('CSE_')"}
+scan 'Student', {FILTER => "SingleColumnValueFilter('address', 'city', =, 'binary:Delhi')"}
+
+delete 'Student', 'ECE_201', 'address:city'
+deleteall 'Student', 'ECE_201'
+truncate 'Student'
+disable 'Student'
+enable 'Student'
+disable 'Student'
+drop 'Student'

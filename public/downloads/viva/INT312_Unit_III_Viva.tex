@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{xcolor,fancyhdr,enumitem,titlesec}
+\definecolor{sage}{HTML}{4F6852}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{INT312 — Big Data Fundamentals (2026–27)}
+\rhead{Unit III Viva Bank}
+\cfoot{Page \thepage}
+\begin{document}
+\section*{\color{sage}INT312 — Unit III: MapReduce and YARN}
+\textbf{Total Unique Questions:} 50\\[6pt]
+\subsection*{Basic Conceptual}
+\noindent\textbf{Q1. What are the three core Java classes in a MapReduce program?}\\ \textbf{Answer:} The Mapper class, the Reducer class, and the Driver class (containing `main()`).\\[5pt]
+\noindent\textbf{Q2. What is the purpose of the Mapper class?}\\ \textbf{Answer:} It reads each input `(K1, V1)` record, applies transformation or filtering logic, and emits intermediate `(K2, V2)` pairs.\\[5pt]
+\noindent\textbf{Q3. What is the purpose of the Reducer class?}\\ \textbf{Answer:} It receives each unique key alongside an `Iterable` of all grouped values and aggregates them into final `(K3, V3)` results.\\[5pt]
+\noindent\textbf{Q4. What is the purpose of the Driver class?}\\ \textbf{Answer:} It creates and configures the `Job`, sets Mapper/Reducer/types/paths, submits the job to YARN, and waits for completion.\\[5pt]
+\noindent\textbf{Q5. What is `IntWritable`?}\\ \textbf{Answer:} Hadoop’s compact, serializable wrapper around a Java 32-bit `int`.\\[5pt]
+\noindent\textbf{Q6. What is `LongWritable`?}\\ \textbf{Answer:} Hadoop’s serializable wrapper around a Java 64-bit `long`, commonly used as byte-offset key input to Mapper.\\[5pt]
+\noindent\textbf{Q7. What is `Text` in Hadoop?}\\ \textbf{Answer:} Hadoop’s UTF-8 serializable string wrapper replacing Java `String` for MapReduce keys and values.\\[5pt]
+\noindent\textbf{Q8. What is `BooleanWritable`?}\\ \textbf{Answer:} Hadoop’s serializable wrapper around a boolean `true`/`false` value.\\[5pt]
+\noindent\textbf{Q9. What does YARN stand for?}\\ \textbf{Answer:} Yet Another Resource Negotiator.\\[5pt]
+\noindent\textbf{Q10. Name the three main components of YARN.}\\ \textbf{Answer:} ResourceManager (RM), NodeManager (NM), and per-application ApplicationMaster (AM) executing inside Containers.\\[5pt]
+\noindent\textbf{Q11. What is a YARN Container?}\\ \textbf{Answer:} An isolated allocation of cluster resources (memory and virtual CPU cores) granted on a single NodeManager host.\\[5pt]
+\noindent\textbf{Q12. What is a palindrome?}\\ \textbf{Answer:} A word or number that reads identically forward and backward (e.g., `madam`, `level`, `121`).\\[5pt]
+\noindent\textbf{Q13. What is the mathematical definition of factorial?}\\ \textbf{Answer:} The product of all positive integers up to n: `n! = n × (n-1) × ... × 1`, with `0! = 1`.\\[5pt]
+\noindent\textbf{Q14. What is an Armstrong number?}\\ \textbf{Answer:} An integer of `d` digits equal to the sum of its digits each raised to the power `d` (e.g., 153 = 1³+5³+3³, 1634 = 1⁴+6⁴+3⁴+4⁴).\\[5pt]
+\noindent\textbf{Q15. What is the `Context` object in `map()` and `reduce()`?}\\ \textbf{Answer:} The framework bridge that emits outputs via `context.write(k, v)`, accesses job configuration, and updates counters/status.\\[5pt]
+\subsection*{Intermediate}
+\noindent\textbf{Q16. Why does Hadoop prefer `Writable` over Java `Serializable`?}\\ \textbf{Answer:} Java serialization adds verbose class metadata and object graphs; `Writable` produces compact byte streams tailored for high-speed disk spill and network shuffle.\\[5pt]
+\noindent\textbf{Q17. What is the difference between `Writable` and `WritableComparable`?}\\ \textbf{Answer:} `Writable` supports serialization (values); `WritableComparable` adds `compareTo()` so keys can also be sorted and grouped during Shuffle \& Sort.\\[5pt]
+\noindent\textbf{Q18. Why are `ONE` and `word` objects often declared as class fields inside Mapper?}\\ \textbf{Answer:} Reusing them avoids allocating millions of temporary heap objects inside the hot loop, drastically reducing Garbage Collection overhead.\\[5pt]
+\noindent\textbf{Q19. What are the two internal components of YARN ResourceManager?}\\ \textbf{Answer:} The Scheduler (pure resource allocation policy) and the ApplicationsManager (job admission, AM container launch, restart on failure).\\[5pt]
+\noindent\textbf{Q20. What is the role of the ApplicationMaster?}\\ \textbf{Answer:} One runs per submitted application; it negotiates containers from ResourceManager, schedules tasks onto NodeManagers, tracks progress, and retries failed tasks.\\[5pt]
+\noindent\textbf{Q21. Compare FIFO, Capacity, and Fair schedulers in YARN.}\\ \textbf{Answer:} FIFO runs jobs strictly in arrival order; Capacity gives hierarchical queues guaranteed \% shares (Hadoop 3 default); Fair dynamically balances equal shares among active jobs.\\[5pt]
+\noindent\textbf{Q22. When must you call `setMapOutputKeyClass()` and `setMapOutputValueClass()`?}\\ \textbf{Answer:} Whenever the Mapper’s intermediate output types differ from the Reducer’s final output types.\\[5pt]
+\noindent\textbf{Q23. Why is `SumEvenMR` safe to use its Reducer as a Combiner?}\\ \textbf{Answer:} Integer addition is both associative and commutative, so local partial sums produce the exact same final total.\\[5pt]
+\noindent\textbf{Q24. What is the difference between a standalone Java factorial program and a MapReduce factorial job?}\\ \textbf{Answer:} Standalone Java computes inside one JVM loop from stdin/memory; MapReduce distributes input number records across multiple Mappers reading from HDFS and writes results via Reducers.\\[5pt]
+\noindent\textbf{Q25. At what values of `n` do Java `int` and `long` overflow when computing `n!`?}\\ \textbf{Answer:} `int` overflows at `13!` and `long` overflows at `21!`. Use `BigInteger` for larger values.\\[5pt]
+\noindent\textbf{Q26. Why should an Armstrong checker NOT hard-code `d * d * d`?}\\ \textbf{Answer:} Cubing only works for 3-digit numbers; 4-digit Armstrong numbers like 1634 and 9474 require raising each digit to `digits = String.valueOf(n).length()`.\\[5pt]
+\noindent\textbf{Q27. What does `job.setJarByClass(Driver.class)` do?}\\ \textbf{Answer:} It locates the JAR containing `Driver.class` so YARN can distribute it to all worker NodeManagers.\\[5pt]
+\noindent\textbf{Q28. What does the boolean argument in `job.waitForCompletion(true)` control?}\\ \textbf{Answer:} Verbose progress reporting (`true` prints map/reduce percentage counters to console while waiting).\\[5pt]
+\noindent\textbf{Q29. What happens if a Mapper filters out all even-check odd numbers?}\\ \textbf{Answer:} They are never written to `context`, minimizing disk spill and network shuffle overhead.\\[5pt]
+\noindent\textbf{Q30. Which package provides the newer Hadoop MapReduce API vs. the older `mapred` API?}\\ \textbf{Answer:} New API: `org.apache.hadoop.mapreduce.*` (used in Hadoop 2/3). Legacy API: `org.apache.hadoop.mapred.*`.\\[5pt]
+\subsection*{Command / Code / Formula}
+\noindent\textbf{Q31. Write the generic signature of a WordCount Mapper.}\\ \textbf{Answer:} `extends Mapper<LongWritable, Text, Text, IntWritable>`\\[5pt]
+\noindent\textbf{Q32. Write the generic signature of a WordCount Reducer.}\\ \textbf{Answer:} `extends Reducer<Text, IntWritable, Text, IntWritable>`\\[5pt]
+\noindent\textbf{Q33. Which command compiles Java MapReduce code with all required Hadoop JARs?}\\ \textbf{Answer:} `javac -classpath "\$(hadoop classpath)" -d classes MyJob.java`\\[5pt]
+\noindent\textbf{Q34. Which command bundles compiled `.class` files into a runnable JAR?}\\ \textbf{Answer:} `jar -cvf myjob.jar -C classes/ .`\\[5pt]
+\noindent\textbf{Q35. Write the formula to check whether an integer `n` is Armstrong.}\\ \textbf{Answer:} `sum\_\{i=1\}\textasciicircum{}\{d\} (a\_i \textasciicircum{} d) == n`, where `d` is the number of digits.\\[5pt]
+\noindent\textbf{Q36. How do you convert a `Text` object back to a Java `String`?}\\ \textbf{Answer:} `value.toString()`\\[5pt]
+\noindent\textbf{Q37. How do you extract the primitive `int` from an `IntWritable`?}\\ \textbf{Answer:} `val.get()`\\[5pt]
+\noindent\textbf{Q38. How do you check primality efficiently in Java?}\\ \textbf{Answer:} Reject `n <= 1`, then test divisors `i` only while `i * i <= n`.\\[5pt]
+\noindent\textbf{Q39. How do you reverse a string quickly in Java for palindrome checking?}\\ \textbf{Answer:} `new StringBuilder(s).reverse().toString()`\\[5pt]
+\noindent\textbf{Q40. How do you pass input and output HDFS paths in the Driver?}\\ \textbf{Answer:} `FileInputFormat.addInputPath(job, new Path(args[0])); FileOutputFormat.setOutputPath(job, new Path(args[1]));`\\[5pt]
+\subsection*{Scenario-Based}
+\noindent\textbf{Q41. You ran `hadoop jar wc.jar` and got `ClassNotFoundException`. What went wrong?}\\ \textbf{Answer:} Either the Driver class name argument did not match the compiled class name (including package) or `jar -cvf` excluded the `.class` folder.\\[5pt]
+\noindent\textbf{Q42. Your WordCount finds "Alice" and "alice" separately in Set A Q8. How do you merge them?}\\ \textbf{Answer:} Emit `token.toLowerCase()` as the output `Text` key inside the Mapper.\\[5pt]
+\noindent\textbf{Q43. An input file has `25` for FactorialMR using `long`. What happens?}\\ \textbf{Answer:} 25! overflows 64-bit `long`, silently outputting a wrong/negative number. Switch to `BigInteger`.\\[5pt]
+\noindent\textbf{Q44. One ApplicationMaster crashes mid-job on YARN. Do all other jobs on the cluster fail?}\\ \textbf{Answer:} No—each job has its own isolated AM; ResourceManager restarts only that single failed AM.\\[5pt]
+\noindent\textbf{Q45. Can a MapReduce job run with 0 Reducers (`job.setNumReduceTasks(0)`)?}\\ \textbf{Answer:} Yes! Map-only jobs skip Shuffle \& Sort completely and write `part-m-00000` directly to HDFS (ideal for pure filtering like Palindrome or Armstrong).\\[5pt]
+\subsection*{Advanced Understanding}
+\noindent\textbf{Q46. How does YARN handle Data Locality during container negotiation?}\\ \textbf{Answer:} ApplicationMaster requests containers specifying preferred hostnames of HDFS block replicas; Scheduler grants node-local first, rack-local second, off-rack last.\\[5pt]
+\noindent\textbf{Q47. Why is `Iterable<V>` in `reduce()` single-pass?}\\ \textbf{Answer:} Values are streamed lazily from sorted disk buffers rather than loaded entirely into RAM; iterating twice yields nothing on the second pass.\\[5pt]
+\noindent\textbf{Q48. What is the role of the `setup()` and `cleanup()` methods in Mapper/Reducer?}\\ \textbf{Answer:} `setup()` runs once before all records (e.g., load config/cache); `cleanup()` runs once after the last record (e.g., flush global counters).\\[5pt]
+\noindent\textbf{Q49. How does a single fixed key like `"EVEN\_SUM"` affect parallelism in the Reduce phase?}\\ \textbf{Answer:} All even numbers route to one Reducer—acceptable after a Combiner pre-sums locally on each Mapper node, otherwise a potential bottleneck.\\[5pt]
+\noindent\textbf{Q50. Why can YARN run Apache Spark alongside MapReduce on the exact same nodes?}\\ \textbf{Answer:} Because YARN abstracts cluster resources into generic Containers decoupled from any single processing engine.\\[5pt]
+\end{document}

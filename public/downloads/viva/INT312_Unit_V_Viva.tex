@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{xcolor,fancyhdr,enumitem,titlesec}
+\definecolor{sage}{HTML}{4F6852}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{INT312 — Big Data Fundamentals (2026–27)}
+\rhead{Unit V Viva Bank}
+\cfoot{Page \thepage}
+\begin{document}
+\section*{\color{sage}INT312 — Unit V: Introduction to Apache HBase}
+\textbf{Total Unique Questions:} 50\\[6pt]
+\subsection*{Basic Conceptual}
+\noindent\textbf{Q1. What is Apache HBase?}\\ \textbf{Answer:} Apache HBase is an open-source, distributed, wide-column (column-family) NoSQL database built on top of HDFS and modeled after Google’s Bigtable.\\[5pt]
+\noindent\textbf{Q2. Why do we need HBase when HDFS already exists?}\\ \textbf{Answer:} HDFS is optimized for batch sequential reads/writes, whereas HBase supports fast, low-latency random reads and updates on individual rows.\\[5pt]
+\noindent\textbf{Q3. Which NoSQL category does HBase belong to?}\\ \textbf{Answer:} Column-family (wide-column) store.\\[5pt]
+\noindent\textbf{Q4. What is a Row Key in HBase?}\\ \textbf{Answer:} The unique byte-array identifier of a row. Rows inside HBase tables are physically sorted lexicographically by row key.\\[5pt]
+\noindent\textbf{Q5. What is a Column Family?}\\ \textbf{Answer:} A logical and physical grouping of related columns stored together in the same HFile store; must be defined upfront when creating a table.\\[5pt]
+\noindent\textbf{Q6. What is a Column Qualifier?}\\ \textbf{Answer:} A specific column label inside a column family (e.g., `address:city`). Qualifiers are dynamic and added on the fly during `put`.\\[5pt]
+\noindent\textbf{Q7. What is a Cell in HBase?}\\ \textbf{Answer:} The intersection of `(row key, column family, column qualifier, timestamp)` holding one raw byte value.\\[5pt]
+\noindent\textbf{Q8. What is a Timestamp in HBase?}\\ \textbf{Answer:} A long integer version tag (milliseconds) stored with every cell so HBase can retain multiple historical versions of the same column.\\[5pt]
+\noindent\textbf{Q9. What is the role of HMaster?}\\ \textbf{Answer:} Handles DDL (create/alter/drop), assigns Regions to RegionServers, balances cluster load, and coordinates recovery—not in the data read/write path.\\[5pt]
+\noindent\textbf{Q10. What is a RegionServer?}\\ \textbf{Answer:} Worker daemon serving client reads and writes directly for its assigned Regions.\\[5pt]
+\noindent\textbf{Q11. What is a Region in HBase?}\\ \textbf{Answer:} A contiguous horizontal slice of a table’s sorted row keys managed by one RegionServer.\\[5pt]
+\noindent\textbf{Q12. What role does Apache ZooKeeper play in HBase?}\\ \textbf{Answer:} Monitors active HMaster \& live RegionServers, handles master failover, and stores the location of the system table `hbase:meta`.\\[5pt]
+\noindent\textbf{Q13. What is the Write-Ahead Log (WAL)?}\\ \textbf{Answer:} An append-only durability log stored on HDFS recording mutations before they enter RAM (MemStore), ensuring no data loss on server crash.\\[5pt]
+\noindent\textbf{Q14. What is MemStore?}\\ \textbf{Answer:} An in-memory sorted write buffer inside each RegionServer store that absorbs writes quickly before flushing to disk as an immutable HFile.\\[5pt]
+\noindent\textbf{Q15. What is an HFile?}\\ \textbf{Answer:} HBase’s immutable, sorted, indexed on-disk storage format persisted inside HDFS.\\[5pt]
+\subsection*{Intermediate}
+\noindent\textbf{Q16. Why is HBase described as a sparse database?}\\ \textbf{Answer:} Missing or null column qualifiers are simply not stored and occupy zero bytes on disk.\\[5pt]
+\noindent\textbf{Q17. What is BlockCache?}\\ \textbf{Answer:} An in-memory read cache inside each RegionServer storing frequently accessed HFile blocks to speed up repeated reads.\\[5pt]
+\noindent\textbf{Q18. Trace the HBase Write Path.}\\ \textbf{Answer:} Client -> RegionServer -> append to WAL -> write to sorted MemStore -> ACK -> flush full MemStore to immutable HFile on HDFS.\\[5pt]
+\noindent\textbf{Q19. Trace the HBase Read Path.}\\ \textbf{Answer:} Checks BlockCache + MemStore + relevant HFiles (skipping irrelevant ones using Bloom filters) and merges cells selecting the newest timestamp.\\[5pt]
+\noindent\textbf{Q20. What is Region Splitting?}\\ \textbf{Answer:} When a Region grows past its configured size threshold (e.g., 10 GB), it automatically splits into two child Regions so load spreads evenly across nodes.\\[5pt]
+\noindent\textbf{Q21. Compare Minor Compaction vs. Major Compaction.}\\ \textbf{Answer:} Minor merges a few smaller HFiles into a larger one without removing tombstones. Major merges ALL HFiles in a store into one and physically purges deleted/TTL-expired cells.\\[5pt]
+\noindent\textbf{Q22. What is the difference between `delete` and `deleteall`?}\\ \textbf{Answer:} `delete` removes a specific cell (row + column); `deleteall` removes every column in an entire row.\\[5pt]
+\noindent\textbf{Q23. What does `truncate` do in HBase?}\\ \textbf{Answer:} Internally disables, drops, and recreates the table with the same empty schema.\\[5pt]
+\noindent\textbf{Q24. Why must you run `disable` before `drop`?}\\ \textbf{Answer:} To flush MemStores, close open Regions cleanly, and halt active reads/writes before deleting the table.\\[5pt]
+\noindent\textbf{Q25. Difference between `PrefixFilter` and `SingleColumnValueFilter`?}\\ \textbf{Answer:} `PrefixFilter` filters strictly by the ROW KEY prefix (fast). `SingleColumnValueFilter` filters by the VALUE stored inside a specific `cf:qualifier`.\\[5pt]
+\noindent\textbf{Q26. What is TTL in HBase and what unit does it use?}\\ \textbf{Answer:} Time To Live measured in SECONDS on a column family—cells older than TTL expire automatically.\\[5pt]
+\noindent\textbf{Q27. Does a cell disappear immediately or at Major Compaction when TTL expires?}\\ \textbf{Answer:} Reads hide the expired cell immediately once age > TTL; physical deletion from disk occurs during the next Major Compaction.\\[5pt]
+\noindent\textbf{Q28. What is the default `VERSIONS` count in HBase 2.x?}\\ \textbf{Answer:} 1 (in legacy HBase 0.9x it defaulted to 3).\\[5pt]
+\noindent\textbf{Q29. How does HBase differ from a traditional RDBMS?}\\ \textbf{Answer:} No native SQL/joins, schema-less qualifiers, auto-sharding via Regions, sparse storage, and strong consistency per row.\\[5pt]
+\noindent\textbf{Q30. Why should a single table keep only a small number (typically 1–3) of column families?}\\ \textbf{Answer:} Flushing and compaction occur across sibling column families together; too many uneven families degrade I/O and memory efficiency.\\[5pt]
+\subsection*{Command / Code / Formula}
+\noindent\textbf{Q31. Which command checks HBase cluster health and RegionServers in detail?}\\ \textbf{Answer:} `status 'detailed'`\\[5pt]
+\noindent\textbf{Q32. Write the shell command to create table `Library` with CF `Books`.}\\ \textbf{Answer:} `create 'Library', 'Books'`\\[5pt]
+\noindent\textbf{Q33. How do you add a new column family `student` to existing table `Library`?}\\ \textbf{Answer:} `alter 'Library', NAME => 'student'`\\[5pt]
+\noindent\textbf{Q34. How do you increase maximum versions of `Books` to 4?}\\ \textbf{Answer:} `alter 'Library', \{NAME => 'Books', VERSIONS => 4\}`\\[5pt]
+\noindent\textbf{Q35. Write the command to retrieve only `address:city` for row `1`.}\\ \textbf{Answer:} `get 'Student', '1', \{COLUMN => 'address:city'\}`\\[5pt]
+\noindent\textbf{Q36. Write the scan command using `PrefixFilter` for row keys starting with `CSE\_`.}\\ \textbf{Answer:} `scan 'Marks', \{FILTER => "PrefixFilter('CSE\_')"\}`\\[5pt]
+\noindent\textbf{Q37. Write the scan command filtering `info:city = Delhi`.}\\ \textbf{Answer:} `scan 'Marks', \{FILTER => "SingleColumnValueFilter('info', 'city', =, 'binary:Delhi')"\}`\\[5pt]
+\noindent\textbf{Q38. Set TTL of 60 seconds on column family `sessions`.}\\ \textbf{Answer:} `alter 'UserSessions', \{NAME => 'sessions', TTL => 60\}`\\[5pt]
+\noindent\textbf{Q39. In HBase 2.x Java API, which builder replaces deprecated `HTableDescriptor`?}\\ \textbf{Answer:} `TableDescriptorBuilder` (with `ColumnFamilyDescriptorBuilder`).\\[5pt]
+\noindent\textbf{Q40. Which command checks the current logged-in HBase user and version?}\\ \textbf{Answer:} `whoami` and `version`.\\[5pt]
+\subsection*{Scenario-Based}
+\noindent\textbf{Q41. You ran `drop 'Student'` and received `TableNotDisabledException`. Fix?}\\ \textbf{Answer:} Run `disable 'Student'` first, then `drop 'Student'`.\\[5pt]
+\noindent\textbf{Q42. A `SingleColumnValueFilter` comparing scores treats `"9" > "85"` as TRUE. Why?}\\ \textbf{Answer:} Because HBase stores values as raw bytes and `binary:` compares lexicographically! Zero-pad strings (`"009"` vs `"085"`) or store binary integers.\\[5pt]
+\noindent\textbf{Q43. You ran `put` with sequential timestamps as row keys and one RegionServer gets 100\% of writes. What is this called?}\\ \textbf{Answer:} Region Hotspotting—all monotonically increasing keys hit the last Region. Fix via salting, hashing, or reversed timestamps.\\[5pt]
+\noindent\textbf{Q44. Your `put` wrote to `books:title`, but the family was created as `Books`. What happens?}\\ \textbf{Answer:} Throws `NoSuchColumnFamilyException` because column family names are strictly case-sensitive.\\[5pt]
+\noindent\textbf{Q45. HBase must retain the latest 2 cell versions even after TTL expires. What property achieves that?}\\ \textbf{Answer:} `MIN\_VERSIONS => 2` on the column family.\\[5pt]
+\subsection*{Advanced Understanding}
+\noindent\textbf{Q46. In CAP theorem terms, what is HBase?}\\ \textbf{Answer:} CP (Consistency + Partition Tolerance)—a single RegionServer owns each row key range, guaranteeing strong row-level consistency.\\[5pt]
+\noindent\textbf{Q47. What is `hbase:meta`?}\\ \textbf{Answer:} An internal catalog table listing every user table Region’s start/end keys and the RegionServer hosting it.\\[5pt]
+\noindent\textbf{Q48. How do Bloom filters accelerate HBase reads?}\\ \textbf{Answer:} Probabilistic bit arrays stored inside HFiles let RegionServers immediately skip files guaranteed NOT to contain a requested row key.\\[5pt]
+\noindent\textbf{Q49. Why is `put` considered an upsert in HBase?}\\ \textbf{Answer:} There is no separate `UPDATE` command; putting a cell with the same row key and qualifier simply writes a newer timestamped version.\\[5pt]
+\noindent\textbf{Q50. What happens to unflushed writes inside MemStore if a RegionServer suddenly loses power?}\\ \textbf{Answer:} Upon restart, another RegionServer replays that server’s Write-Ahead Log (WAL) from HDFS to recover every acknowledged mutation.\\[5pt]
+\end{document}

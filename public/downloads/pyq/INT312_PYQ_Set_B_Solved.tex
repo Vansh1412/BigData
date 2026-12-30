@@ -1,0 +1,492 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{listings,xcolor,fancyhdr}
+\definecolor{sage}{HTML}{4F6852}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single}
+\begin{document}
+\section*{\color{sage}PYQ Set B — Complete Solved Paper}
+Uploaded Question Paper Set B (Q1–Q10; year \& marks not visible). Exact Reviews.txt \& employee\_data solutions.\\[8pt]
+\subsection*{Set B Q1: HDFS \& MapReduce Word Count — Reviews.txt}
+Using the supplied paragraph in Reviews.txt (Uploaded Question Paper Set B — examination year and marks not visible), perform:\\
+a) Create a directory named Library in HDFS.\\
+b) Copy Reviews.txt into Library.\\
+c) Verify that the uploaded file exists and is a file, not a directory.\\
+d) Execute Hadoop MapReduce Word Count and store results in Count\_output.\\
+e) Display the generated output.\\
+\begin{lstlisting}
+# a) Create directory named Library in HDFS
+hdfs dfs -mkdir /Library
+
+# b) Copy Reviews.txt into Library
+hdfs dfs -put Reviews.txt /Library/
+
+# c) Verify that it exists (-e) and is a regular file (-f), not a directory
+hdfs dfs -test -e /Library/Reviews.txt && echo "Exists: YES"
+hdfs dfs -test -f /Library/Reviews.txt && echo "Is regular file: YES"
+hdfs dfs -test -d /Library/Reviews.txt || echo "Is directory: NO"
+
+# d) Execute Hadoop MapReduce Word Count (Count_output MUST NOT exist beforehand!)
+hadoop jar $HADOOP_HOME/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar \
+  wordcount /Library/Reviews.txt /Count_output
+
+# e) Display the generated output
+hdfs dfs -cat /Count_output/part-r-00000
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Exists: YES
+Is regular file: YES
+Is directory: NO
+
+# Default Hadoop WordCount (case-sensitive, whitespace split — 50 tokens, 38 unique):
+Many	1   Students	1   The	2   a	1   and	4   appreciate	1
+are	1   atmosphere	1   books	1   books.	1   collection	1
+daily	1   digital	1   environment	1   examinations	1   excellent	1
+for	2   helpful.	1   is	1   library	3   of	1   peaceful	1
+prepare	1   provides	1   quiet	1   read	1   research	1
+resources	1   staff.	1   students	2   study	1   supportive	1
+the	3   their	1   to	2   very	2   visit	1   work.	1
+
+# Note: Normalized lowercase & punctuation-stripped counts:
+# the=5, and=4, library=3, students=3, books=2, for=2, to=2, very=2 (35 unique words).
+\end{lstlisting}
+\subsection*{Set B Q2: HDFS — University Directory Operations (11 Subtasks)}
+Perform all eleven HDFS operations on the /University directory:\\
+a) Create University directory.\\
+b) Copy Students.txt into University.\\
+c) Create an empty Courses.txt file.\\
+d) Insert data from local details.txt into Courses.txt.\\
+e) Display its data.\\
+f) Display the first 1 KB of Courses.txt.\\
+g) Merge all files from University into local mergedata.txt.\\
+h) Change Students.txt permission to rwxr-xrw-.\\
+i) Display total files, directories and size.\\
+j) Change group of University to admin.\\
+k) Check whether Students.txt is empty.\\
+\begin{lstlisting}
+# a) Create University directory
+hdfs dfs -mkdir /University
+
+# b) Copy Students.txt into University
+hdfs dfs -copyFromLocal Students.txt /University/
+
+# c) Create empty Courses.txt file
+hdfs dfs -touchz /University/Courses.txt
+
+# d) Insert data from local details.txt into Courses.txt
+hdfs dfs -appendToFile details.txt /University/Courses.txt
+
+# e) Display Courses.txt data
+hdfs dfs -cat /University/Courses.txt
+
+# f) Display first 1 KB of Courses.txt
+hdfs dfs -head /University/Courses.txt
+
+# g) Merge all files from University into local mergedata.txt
+hdfs dfs -getmerge /University mergedata.txt
+
+# h) Change Students.txt permission to rwxr-xrw-
+# Owner: rwx = 4+2+1 = 7 | Group: r-x = 4+0+1 = 5 | Others: rw- = 4+2+0 = 6 => 756
+hdfs dfs -chmod 756 /University/Students.txt
+
+# i) Display total files, directories and size
+hdfs dfs -count /University
+
+# j) Change group of University to admin
+hdfs dfs -chgrp admin /University
+
+# k) Check whether Students.txt is empty (0 = empty, 1 = non-empty)
+hdfs dfs -test -z /University/Students.txt
+echo $?
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+1   2   240  /University
+(echo $? prints 0 if Students.txt is empty, 1 if it contains data)
+\end{lstlisting}
+\subsection*{Set B Q3: HBase Shell — Library Table (Version, Health, Alter, Versions=4, CRUD)}
+Execute the following ten commands in Apache HBase shell:\\
+a) Check the installed HBase version.\\
+b) Display region servers, active regions and cluster health.\\
+c) Create a table named Library with column family Books.\\
+d) Add a new column family student.\\
+e) Change the Books column family's maximum versions to 4.\\
+f) Insert book\_title under Books for row 1.\\
+g) Insert student\_id under student for row 1.\\
+h) Insert student\_name under student for row 1.\\
+i) Retrieve row 1.\\
+j) Display all table contents.\\
+\begin{lstlisting}
+# a) Check HBase version
+version
+
+# b) Region servers, active regions & cluster health
+status 'detailed'
+
+# c) Create table Library with column family Books
+create 'Library', 'Books'
+
+# d) Add new column family student
+alter 'Library', NAME => 'student'
+
+# e) Change Books maximum versions to 4
+alter 'Library', {NAME => 'Books', VERSIONS => 4}
+
+# f-h) Insert values for row 1
+put 'Library', '1', 'Books:book_title', 'Hadoop: The Definitive Guide'
+put 'Library', '1', 'student:student_id', 'S101'
+put 'Library', '1', 'student:student_name', 'Alice'
+
+# i) Retrieve row 1
+get 'Library', '1'
+
+# j) Display all table contents
+scan 'Library'
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+ROW   COLUMN+CELL
+ 1    column=Books:book_title, value=Hadoop: The Definitive Guide
+ 1    column=student:student_id, value=S101
+ 1    column=student:student_name, value=Alice
+1 row(s)
+\end{lstlisting}
+\subsection*{Set B Q4: Hive — employee\_data Table \& Five Operator Queries}
+Create a Hive table named employee\_data, insert the 5 supplied records, and answer all 5 retrieval queries:\\
+a) Retrieve employees whose salary is not equal to 55000.\\
+b) Find employees who work in the IT department and have salary greater than 75000.\\
+c) List employees who are either in the HR department or have a salary greater than 60000.\\
+d) Retrieve employees who are not from the Sales department.\\
+e) Retrieve all employees in Sales whose manager\_id is 203.\\
+\begin{lstlisting}
+CREATE TABLE employee_data (
+  emp_id INT,
+  emp_name STRING,
+  department STRING,
+  salary INT,
+  joining_date DATE,
+  manager_id INT,
+  bonus INT
+)
+STORED AS TEXTFILE;
+
+INSERT INTO TABLE employee_data VALUES
+  (101, 'Alice',   'HR',    55000, DATE '2022-01-15', 201,  5000),
+  (102, 'Bob',     'IT',    70000, DATE '2021-11-20', 202,  NULL),
+  (103, 'Charlie', 'IT',    80000, DATE '2020-07-30', 202,  10000),
+  (104, 'David',   'Sales', 45000, DATE '2023-02-12', 203,  2000),
+  (105, 'Eve',     'HR',    60000, DATE '2021-09-05', NULL, NULL);
+
+-- a) Salary not equal to 55000
+SELECT * FROM employee_data WHERE salary <> 55000;
+
+-- b) IT department AND salary > 75000
+SELECT * FROM employee_data WHERE department = 'IT' AND salary > 75000;
+
+-- c) HR department OR salary > 60000
+SELECT * FROM employee_data WHERE department = 'HR' OR salary > 60000;
+
+-- d) NOT from Sales department
+SELECT * FROM employee_data WHERE NOT (department = 'Sales');
+-- Alternative: WHERE department != 'Sales'
+
+-- e) Sales department AND manager_id = 203
+SELECT * FROM employee_data WHERE department = 'Sales' AND manager_id = 203;
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+a) Bob, Charlie, David, Eve (4 rows)
+b) Charlie (1 row)
+c) Alice, Bob, Charlie, Eve (4 rows)
+d) Alice, Bob, Charlie, Eve (4 rows)
+e) David (1 row)
+\end{lstlisting}
+\subsection*{Set B Q5: HDFS — Assignments Directory Operations (10 Subtasks)}
+Perform the following ten HDFS commands on /Assignments and /Exam:\\
+a) Create directory Assignments.\\
+b) Copy Task.txt into it.\\
+c) Create an empty CA.txt in the directory.\\
+d) Insert content into CA.txt.\\
+e) Display Task.txt and CA.txt.\\
+f) Merge the files into local merged\_Assignments.txt.\\
+g) Change Task.txt owner to Faculty.\\
+h) Copy CA.txt into a new directory Exam.\\
+i) Verify that Exam is a directory.\\
+j) Display the total size of Exam.\\
+\begin{lstlisting}
+# a) Create Assignments directory
+hdfs dfs -mkdir /Assignments
+
+# b) Copy Task.txt into Assignments
+hdfs dfs -put Task.txt /Assignments/
+
+# c) Create empty CA.txt
+hdfs dfs -touchz /Assignments/CA.txt
+
+# d) Insert content into CA.txt from local file ca_content.txt
+hdfs dfs -appendToFile ca_content.txt /Assignments/CA.txt
+
+# e) Display Task.txt and CA.txt
+hdfs dfs -cat /Assignments/Task.txt /Assignments/CA.txt
+
+# f) Merge files into local merged_Assignments.txt
+hdfs dfs -getmerge /Assignments merged_Assignments.txt
+
+# g) Change Task.txt owner to Faculty
+hdfs dfs -chown Faculty /Assignments/Task.txt
+
+# h) Create Exam directory and copy CA.txt into it
+hdfs dfs -mkdir /Exam
+hdfs dfs -cp /Assignments/CA.txt /Exam/
+
+# i) Verify Exam is a directory (0 = yes)
+hdfs dfs -test -d /Exam && echo "Exam is a directory"
+
+# j) Display total size of Exam (summary, human-readable)
+hdfs dfs -du -s -h /Exam
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Exam is a directory
+120  360  /Exam
+\end{lstlisting}
+\subsection*{Set B Q6: Cassandra — Student Exam Performance Tracker (RF=2, Avg Score)}
+A university wants to track student performance over semesters with columns student\_id, course\_id, semester, exam\_date, and score:\\
+a) Create keyspace student\_performance with replication factor 2.\\
+b) Design the Cassandra table schema.\\
+c) Insert five sample records through CQL.\\
+d) Retrieve the average score of a particular course across all semesters.\\
+\begin{lstlisting}
+-- a) Create keyspace with RF = 2
+CREATE KEYSPACE IF NOT EXISTS student_performance
+WITH replication = {
+  'class': 'SimpleStrategy',
+  'replication_factor': 2
+};
+
+USE student_performance;
+
+-- b) Query-driven schema: partition by course_id for fast course-wise queries
+CREATE TABLE IF NOT EXISTS scores_by_course (
+  course_id text,
+  semester int,
+  student_id text,
+  exam_date date,
+  score double,
+  PRIMARY KEY ((course_id), semester, student_id, exam_date)
+);
+
+-- c) Insert five sample records
+INSERT INTO scores_by_course (course_id, semester, student_id, exam_date, score)
+VALUES ('INT312', 5, 'S101', '2026-05-10', 84.0);
+INSERT INTO scores_by_course (course_id, semester, student_id, exam_date, score)
+VALUES ('INT312', 5, 'S102', '2026-05-10', 92.0);
+INSERT INTO scores_by_course (course_id, semester, student_id, exam_date, score)
+VALUES ('INT312', 6, 'S103', '2026-12-12', 78.0);
+INSERT INTO scores_by_course (course_id, semester, student_id, exam_date, score)
+VALUES ('INT312', 6, 'S104', '2026-12-12', 86.0);
+INSERT INTO scores_by_course (course_id, semester, student_id, exam_date, score)
+VALUES ('INT234', 5, 'S101', '2026-05-14', 88.0);
+
+-- d) Average score of INT312 across all semesters (single-partition read!)
+SELECT AVG(score) AS avg_score
+FROM scores_by_course
+WHERE course_id = 'INT312';
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+ avg_score
+-----------
+        85
+(1 rows)
+\end{lstlisting}
+\subsection*{Set B Q7: HBase Shell — student Table (Version, Health, Alter, Row 4)}
+Perform the following ten operations on table student in Apache HBase:\\
+a) Check HBase version.\\
+b) Display cluster health information.\\
+c) Create table student with column family address.\\
+d) Change address column-family versions to 4.\\
+e) Add column family name.\\
+f) Add first\_name under name for row 4.\\
+g) Add middle\_name under name for row 4.\\
+h) Add last\_name under name for row 4.\\
+i) Retrieve row 4.\\
+j) Display the complete table.\\
+\begin{lstlisting}
+# a) Check HBase version
+version
+
+# b) Cluster health information
+status
+
+# c) Create table student with column family address
+create 'student', 'address'
+
+# d) Change address column family versions to 4
+alter 'student', {NAME => 'address', VERSIONS => 4}
+
+# e) Add column family name
+alter 'student', NAME => 'name'
+
+# f-h) Add name qualifiers for row 4
+put 'student', '4', 'name:first_name', 'Rahul'
+put 'student', '4', 'name:middle_name', 'Kumar'
+put 'student', '4', 'name:last_name', 'Sharma'
+
+# i) Retrieve row 4
+get 'student', '4'
+
+# j) Display the complete table
+scan 'student'
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+ROW   COLUMN+CELL
+ 4    column=name:first_name, value=Rahul
+ 4    column=name:last_name, value=Sharma
+ 4    column=name:middle_name, value=Kumar
+1 row(s)
+\end{lstlisting}
+\subsection*{Set B Q8: Cassandra — Scalable Library Borrowing System (Descending Date)}
+A university tracks borrowing transactions (student\_id, book\_id, borrow\_date, return\_date, department) and frequently retrieves borrowing history sorted from newest to oldest:\\
+a) Create university\_library keyspace with replication factor 2.\\
+b) Design a table for efficient descending-date retrieval.\\
+c) Insert five sample records.\\
+d) Retrieve the last three books borrowed by a particular student.\\
+\begin{lstlisting}
+-- a) Create keyspace with replication factor 2
+CREATE KEYSPACE IF NOT EXISTS university_library
+WITH replication = {
+  'class': 'SimpleStrategy',
+  'replication_factor': 2
+};
+
+USE university_library;
+
+-- b) Table optimized for descending-date retrieval per student
+CREATE TABLE IF NOT EXISTS borrowing_by_student (
+  student_id text,
+  borrow_date date,
+  book_id text,
+  return_date date,
+  department text,
+  PRIMARY KEY ((student_id), borrow_date, book_id)
+) WITH CLUSTERING ORDER BY (borrow_date DESC, book_id ASC);
+
+-- c) Insert five sample records
+INSERT INTO borrowing_by_student (student_id, borrow_date, book_id, return_date, department)
+VALUES ('S101', '2026-09-01', 'B101', '2026-09-14', 'CSE');
+INSERT INTO borrowing_by_student (student_id, borrow_date, book_id, return_date, department)
+VALUES ('S101', '2026-10-10', 'B104', '2026-10-22', 'CSE');
+INSERT INTO borrowing_by_student (student_id, borrow_date, book_id, return_date, department)
+VALUES ('S101', '2026-11-05', 'B210', '2026-11-20', 'CSE');
+INSERT INTO borrowing_by_student (student_id, borrow_date, book_id, return_date, department)
+VALUES ('S101', '2026-12-18', 'B305', NULL, 'CSE');
+INSERT INTO borrowing_by_student (student_id, borrow_date, book_id, return_date, department)
+VALUES ('S102', '2026-12-10', 'B109', '2026-12-24', 'ECE');
+
+-- d) Last three books borrowed by student S101 (pre-sorted DESC on disk!)
+SELECT student_id, book_id, borrow_date, return_date, department
+FROM borrowing_by_student
+WHERE student_id = 'S101'
+LIMIT 3;
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+ student_id | book_id | borrow_date | return_date | department
+------------+---------+-------------+-------------+------------
+       S101 |    B305 |  2026-12-18 |        null |        CSE
+       S101 |    B210 |  2026-11-05 |  2026-11-20 |        CSE
+       S101 |    B104 |  2026-10-10 |  2026-10-22 |        CSE
+(3 rows)
+\end{lstlisting}
+\subsection*{Set B Q9: Hive — student\_marks Dynamic Partitioning (partition.txt)}
+Create student\_marks (roll\_no, name, subject, marks, section), load at least ten rows from partition.txt, create part\_student\_marks partitioned by section, and insert using dynamic partitioning:\\
+a) Create the student\_marks table.\\
+b) Load at least ten rows from local partition.txt.\\
+c) Create part\_student\_marks partitioned by section.\\
+d) Use dynamic partitioning to insert data into part\_student\_marks.\\
+\begin{lstlisting}
+-- a) Create staging table
+CREATE TABLE student_marks (
+  roll_no INT,
+  name STRING,
+  subject STRING,
+  marks INT,
+  section STRING
+)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+-- b) Load >= 10 rows from local partition.txt
+LOAD DATA LOCAL INPATH '/home/student/partition.txt' INTO TABLE student_marks;
+
+-- c) Create partitioned table (section NOT duplicated in main column list)
+CREATE TABLE part_student_marks (
+  roll_no INT,
+  name STRING,
+  subject STRING,
+  marks INT
+)
+PARTITIONED BY (section STRING)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+-- d) Enable dynamic partitioning and insert
+SET hive.exec.dynamic.partition=true;
+SET hive.exec.dynamic.partition.mode=nonstrict;
+
+INSERT OVERWRITE TABLE part_student_marks PARTITION (section)
+SELECT roll_no, name, subject, marks, section FROM student_marks;
+
+-- Verification
+SHOW PARTITIONS part_student_marks;
+SELECT section, COUNT(*) AS students FROM part_student_marks GROUP BY section;
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+section=A
+section=B
+section=C
+
+A   4
+B   3
+C   3
+\end{lstlisting}
+\subsection*{Set B Q10: Hive — employee\_data Bucketing into 4 Buckets (empinput.txt)}
+Create employee\_data (emp\_id, emp\_name, department, salary, joining\_date), load at least ten records from empinput.txt, create emp\_bucket bucketed by emp\_id into 4 buckets, and insert data:\\
+a) Create employee\_data table.\\
+b) Load at least ten records from empinput.txt.\\
+c) Create emp\_bucket, bucketed by emp\_id into four buckets.\\
+d) Insert data from employee\_data into emp\_bucket.\\
+\begin{lstlisting}
+SET hive.enforce.bucketing=true;
+
+-- a) Create staging table
+CREATE TABLE employee_data (
+  emp_id INT,
+  emp_name STRING,
+  department STRING,
+  salary DOUBLE,
+  joining_date STRING
+)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+-- b) Load >= 10 records from empinput.txt
+LOAD DATA LOCAL INPATH '/home/student/empinput.txt' INTO TABLE employee_data;
+
+-- c) Create bucketed table (4 buckets by emp_id)
+CREATE TABLE emp_bucket (
+  emp_id INT,
+  emp_name STRING,
+  department STRING,
+  salary DOUBLE,
+  joining_date STRING
+)
+CLUSTERED BY (emp_id) INTO 4 BUCKETS
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+
+-- d) Insert data via INSERT ... SELECT
+INSERT OVERWRITE TABLE emp_bucket
+SELECT emp_id, emp_name, department, salary, joining_date FROM employee_data;
+
+-- Verify bucket files in HDFS
+-- hdfs dfs -ls /user/hive/warehouse/emp_bucket/
+\end{lstlisting}
+\textbf{Expected Output:}\begin{lstlisting}
+Found 4 items
+.../emp_bucket/000000_0
+.../emp_bucket/000001_0
+.../emp_bucket/000002_0
+.../emp_bucket/000003_0
+\end{lstlisting}
+\end{document}
